@@ -10,6 +10,8 @@ import Laporan from './views/Laporan.vue'
 import GabungRw from './views/GabungRw.vue'
 import DasborRw from './views/DasborRw.vue'
 import TutupBuku from './views/TutupBuku.vue'
+import Setoran from './views/Setoran.vue'
+import SetoranRw from './views/SetoranRw.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -24,6 +26,9 @@ export const router = createRouter({
     { path: '/rt/:orgId/rw', component: GabungRw },
     { path: '/rw/:orgId', component: DasborRw },
     { path: '/atur/:orgId', component: TutupBuku },
+    { path: '/rt/:orgId/setoran', component: Setoran },
+    { path: '/rw/:orgId/setoran', component: SetoranRw },
+    { path: '/rw/:orgId/pengeluaran', component: Pengeluaran },
   ],
 })
 

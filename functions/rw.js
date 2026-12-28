@@ -51,7 +51,7 @@ export async function gabungRw(db, uid, data, sekarang = new Date()) {
     if (rw?.type !== 'rw') throw new HttpsError('not-found', 'RW tidak ditemukan.')
     if (preview) return { rwName: rw.name, cutoffDay: rw.cutoffDay ?? 0 }
 
-    tx.update(rtRef, { parentRwId: u.rwId, parentRwName: rw.name })
+    tx.update(rtRef, { parentRwId: u.rwId, parentRwName: rw.name, setoranTarif: {} })
     tx.set(rwRef.collection('rts').doc(orgId), { name: rt.name, status: 'active', joinedAt: FieldValue.serverTimestamp() })
     tx.update(undanganRef, { usedBy: orgId })
     tx.create(rtRef.collection('auditLogs').doc(), {
@@ -72,7 +72,7 @@ export async function keluarRw(db, uid, data) {
   return db.runTransaction(async (tx) => {
     const rt = await cekPemilik(tx, rtRef, uid, 'rt')
     if (!rt.parentRwId) throw new HttpsError('failed-precondition', 'RT ini belum terhubung ke RW.')
-    tx.update(rtRef, { parentRwId: null, parentRwName: null })
+    tx.update(rtRef, { parentRwId: null, parentRwName: null, setoranTarif: {} })
     tx.set(db.collection('orgs').doc(rt.parentRwId).collection('rts').doc(orgId), { status: 'left' }, { merge: true })
     tx.create(rtRef.collection('auditLogs').doc(), {
       actor: uid, action: 'leaveRw', target: rt.parentRwName ?? rt.parentRwId, createdAt: FieldValue.serverTimestamp(),

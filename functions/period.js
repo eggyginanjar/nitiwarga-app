@@ -27,3 +27,17 @@ export function periodeBuku(tanggal, hariTutup = 0, closedUntil = '') {
   const menurutTanggal = tanggal > akhirPeriode(bulan, hariTutup) ? bulanBerikut(bulan) : bulan
   return menurutTanggal > closedUntil ? menurutTanggal : bulanBerikut(closedUntil)
 }
+
+// Nominal setoran yang berlaku pada suatu bulan. tarif: { 'YYYY-MM': nominal mulai bulan itu }
+export function tarifUntuk(tarif, period) {
+  const mulai = Object.keys(tarif ?? {}).filter((k) => k <= period).sort().pop()
+  return mulai ? tarif[mulai] : 0
+}
+
+export function hitungSetoran(daftar, tarif, bulan) {
+  const jumlah = (status) => daftar.filter((s) => s.forPeriod === bulan && s.status === status).reduce((t, s) => t + s.amount, 0)
+  const tagihan = tarifUntuk(tarif, bulan)
+  const diterima = jumlah('confirmed')
+  const menunggu = jumlah('pending')
+  return { tagihan, diterima, menunggu, kurang: Math.max(0, tagihan - diterima - menunggu) }
+}

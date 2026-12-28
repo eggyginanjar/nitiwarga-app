@@ -49,6 +49,8 @@ describe('pemisahan data', () => {
 })
 
 describe('hal yang hanya boleh dilakukan server', () => {
+  it('tidak bisa menulis setoran langsung', () => assertFails(setDoc(doc(sebagai('budi'), 'orgs/rt1/setoran/s1'), { amount: 1, status: 'confirmed' })))
+  it('tidak bisa mengubah nominal setoran', () => assertFails(updateDoc(doc(sebagai('budi'), 'orgs/rt1'), { setoranTarif: {} })))
   it('tidak bisa mengubah paket', () => assertFails(updateDoc(doc(sebagai('budi'), 'orgs/rt1'), { plan: 'pro' })))
   it('tidak bisa mengubah saldo awal', () => assertFails(updateDoc(doc(sebagai('budi'), 'orgs/rt1'), { openingBalance: 999 })))
   it('tidak bisa menandai lunas', () => assertFails(updateDoc(doc(sebagai('budi'), 'orgs/rt1/invoices/h1_2027-01'), { status: 'paid' })))

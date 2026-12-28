@@ -8,7 +8,8 @@ export async function terapkanTutupBuku(db, orgId, hariTutup) {
     const org = (await tx.get(orgRef)).data()
     const closed = org.closedUntil ?? ''
     const baca = async (nama) => (await tx.get(orgRef.collection(nama))).docs.map((d) => ({ id: d.id, ...d.data() }))
-    const [keluaran, bayaran, rekap] = [await baca('expenses'), await baca('payments'), await baca('summaries')]
+    const [keluaran, bayaran, rekap, setoran] =
+      [await baca('expenses'), await baca('payments'), await baca('summaries'), await baca('contributions')]
 
     tx.update(orgRef, { cutoffDay: hariTutup })
     for (const e of keluaran) {
@@ -23,6 +24,13 @@ export async function terapkanTutupBuku(db, orgId, hariTutup) {
       const period = tanggal ? periodeBuku(tanggal, hariTutup, closed) : p.period
       if (period !== p.period) tx.update(orgRef.collection('payments').doc(p.id), { period })
       masuk.set(period, (masuk.get(period) ?? 0) + p.amount)
+    }
+    // pemasukan RW dari setoran RT
+    for (const s of setoran) {
+      if (s.status !== 'confirmed' || s.period <= closed) continue
+      const period = periodeBuku(s.date, hariTutup, closed)
+      if (period !== s.period) tx.update(orgRef.collection('contributions').doc(s.id), { period })
+      masuk.set(period, (masuk.get(period) ?? 0) + s.amount)
     }
     for (const [period, income] of masuk) tx.set(orgRef.collection('summaries').doc(period), { income }, { merge: true })
   })

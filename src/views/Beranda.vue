@@ -43,6 +43,7 @@ async function keluar() {
       <button v-if="org.type === 'rt'" @click="router.push(`/rt/${org.id}/tagihan`)">Tagihan dan pembayaran</button>
       <button v-if="org.type === 'rt'" @click="router.push(`/rt/${org.id}/pengeluaran`)">Pengeluaran</button>
       <button v-if="org.type === 'rt'" @click="router.push(`/rt/${org.id}/laporan`)">Laporan</button>
+      <button v-if="org.type === 'rt' && org.parentRwId" @click="router.push(`/rt/${org.id}/setoran`)">Setoran ke RW</button>
       <button v-if="org.type === 'rt'" class="sekunder" @click="router.push(`/rt/${org.id}/rw`)">
         {{ org.parentRwId ? `Terhubung ke ${org.parentRwName}` : 'Gabung ke RW' }}
       </button>
