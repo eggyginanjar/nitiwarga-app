@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app'
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
 import { getAuth, connectAuthEmulator } from 'firebase/auth'
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore'
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions'
@@ -12,6 +13,14 @@ const app = initializeApp({
   storageBucket: env.VITE_FB_STORAGE_BUCKET,
   appId: env.VITE_FB_APP_ID,
 })
+
+// App Check hanya di versi online, dan hanya bila site key sudah diisi
+if (env.VITE_USE_EMULATOR !== 'true' && env.VITE_RECAPTCHA_SITE_KEY) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_SITE_KEY),
+    isTokenAutoRefreshEnabled: true,
+  })
+}
 
 export const auth = getAuth(app)
 export const db = getFirestore(app)
