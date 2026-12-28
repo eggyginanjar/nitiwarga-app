@@ -12,11 +12,13 @@ import DasborRw from './views/DasborRw.vue'
 import TutupBuku from './views/TutupBuku.vue'
 import Setoran from './views/Setoran.vue'
 import SetoranRw from './views/SetoranRw.vue'
+import Privasi from './views/Privasi.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/masuk', component: Masuk, meta: { publik: true } },
+    { path: '/privasi', component: Privasi, meta: { publik: true } },
     { path: '/', component: Beranda },
     { path: '/setup', component: Setup },
     { path: '/rt/:orgId/rumah', component: Rumah },

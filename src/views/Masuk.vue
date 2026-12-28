@@ -23,4 +23,5 @@ async function masuk() {
   <p>Urusan warga, tertata.</p>
   <button @click="masuk">Masuk dengan Google</button>
   <p v-if="galat" class="galat">{{ galat }}</p>
+  <p><RouterLink to="/privasi">Kebijakan privasi</RouterLink></p>
 </template>

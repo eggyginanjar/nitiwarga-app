@@ -9,3 +9,7 @@ button:disabled { opacity: .6; }
 button.sekunder { color: #0f766e; background: transparent; border: 1px solid #0f766e; }
 .kartu { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1rem; margin-top: .75rem; }
 .galat { color: #b91c1c; }
+
+.menu { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem; }
+.menu button { margin: 0; }
+.angka { font-size: 1.75rem; font-weight: 700; margin: .25rem 0; }

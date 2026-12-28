@@ -38,3 +38,11 @@ export function teksLaporan(nama, period, l, lunas, total, hariTutup = 0) {
     `Iuran bulan ini: ${lunas} dari ${total} rumah lunas`,
   ].join('\n')
 }
+
+// Rumah aktif, ditambah rumah kosong yang masih menunggak. tagihanTerbuka: yang belum atau sebagian dibayar.
+export function ringkasanRumah(rumah, tagihanTerbuka) {
+  const menunggak = new Set(tagihanTerbuka.filter((t) => t.paidAmount < t.amount).map((t) => t.houseId))
+  const dihitung = rumah.filter((r) => r.active || menunggak.has(r.id))
+  const belum = dihitung.filter((r) => menunggak.has(r.id)).length
+  return { lunas: dihitung.length - belum, belum }
+}
