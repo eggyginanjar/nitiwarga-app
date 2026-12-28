@@ -1,3 +1,3 @@
 // WAJIB DIISI sebelum dipakai warga sungguhan. Ditampilkan di halaman privasi.
-export const PENANGGUNG_JAWAB = '[nama penanggung jawab]'
-export const EMAIL_PRIVASI = '[email kontak]'
+export const PENANGGUNG_JAWAB = 'Nitiwarga'
+export const EMAIL_PRIVASI = 'nitiwarga@gmail.com'
