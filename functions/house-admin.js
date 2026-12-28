@@ -1,3 +1,4 @@
+import { cekPeran, DATA_RUMAH } from './roles.js'
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 import { BATAS_RUMAH } from './houses.js'
@@ -14,9 +15,7 @@ export async function kelolaRumah(db, uid, data) {
   const rumahRef = orgRef.collection('houses').doc(houseId)
 
   return db.runTransaction(async (tx) => {
-    if (!(await tx.get(orgRef.collection('members').doc(uid))).exists) {
-      throw new HttpsError('permission-denied', 'Anda bukan pengurus RT ini.')
-    }
+    cekPeran(await tx.get(orgRef.collection('members').doc(uid)), DATA_RUMAH)
     const rumah = (await tx.get(rumahRef)).data()
     if (!rumah) throw new HttpsError('not-found', 'Rumah tidak ditemukan.')
 

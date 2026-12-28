@@ -1,3 +1,4 @@
+import { cekPeran, UANG } from './roles.js'
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 import { periodeBuku, tanggalWIB } from './period.js'
@@ -23,9 +24,7 @@ export function alokasikan(tagihan, nominal) {
 }
 
 async function cekAnggota(tx, orgRef, uid) {
-  if (!(await tx.get(orgRef.collection('members').doc(uid))).exists) {
-    throw new HttpsError('permission-denied', 'Anda bukan pengurus RT ini.')
-  }
+  cekPeran(await tx.get(orgRef.collection('members').doc(uid)), UANG)
 }
 
 // uid null berarti dijalankan oleh jadwal server

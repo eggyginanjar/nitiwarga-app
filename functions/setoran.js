@@ -1,3 +1,4 @@
+import { cekPeran, UANG } from './roles.js'
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 import { hitungSetoran, periodeBuku, tanggalWIB } from './period.js'
@@ -7,7 +8,7 @@ const bulanSah = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v ?? '')
 const gagal = (pesan, kode = 'failed-precondition') => { throw new HttpsError(kode, pesan) }
 
 async function cekAnggota(tx, orgRef, uid) {
-  if (!(await tx.get(orgRef.collection('members').doc(uid))).exists) gagal('Anda bukan pengurus organisasi ini.', 'permission-denied')
+  cekPeran(await tx.get(orgRef.collection('members').doc(uid)), UANG)
 }
 
 // RW menentukan nominal setoran sebuah RT, berlaku mulai bulan "from"

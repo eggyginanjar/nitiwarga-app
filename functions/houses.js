@@ -1,3 +1,4 @@
+import { cekPeran, DATA_RUMAH } from './roles.js'
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 
@@ -44,7 +45,7 @@ export async function imporRumah(db, uid, orgId, baris, sekarang = new Date()) {
 
   return db.runTransaction(async (tx) => {
     const anggota = await tx.get(orgRef.collection('members').doc(uid))
-    if (!anggota.exists) throw new HttpsError('permission-denied', 'Anda bukan pengurus RT ini.')
+    cekPeran(anggota, DATA_RUMAH)
     const org = (await tx.get(orgRef)).data()
     if (org?.type !== 'rt') throw new HttpsError('failed-precondition', 'Impor rumah hanya untuk RT.')
 

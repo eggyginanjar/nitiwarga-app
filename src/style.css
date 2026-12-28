@@ -12,7 +12,7 @@ a { color: var(--utama); }
 :focus-visible { outline: 3px solid #14b8a6; outline-offset: 2px; }
 
 label { display: block; margin: .75rem 0; font-weight: 600; font-size: .875rem; }
-input, select { display: block; width: 100%; box-sizing: border-box; min-height: 2.875rem; margin-top: .3rem; padding: .6rem .8rem; font: inherit; font-size: 1rem; color: var(--tinta); background: #fff; border: 1px solid var(--garis); border-radius: .75rem; }
+input, select, textarea { display: block; width: 100%; box-sizing: border-box; min-height: 2.875rem; margin-top: .3rem; padding: .6rem .8rem; font: inherit; font-size: 1rem; color: var(--tinta); background: #fff; border: 1px solid var(--garis); border-radius: .75rem; }
 button { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 3rem; margin-top: .75rem; padding: .7rem 1rem; font: inherit; font-weight: 700; color: #fff; background: var(--utama); border: 0; border-radius: .875rem; cursor: pointer; }
 button:hover { background: var(--utama-tua); }
 button:disabled { opacity: .55; cursor: default; }
@@ -56,3 +56,5 @@ button.sekunder:hover { background: var(--muda); }
 .panah { color: var(--redup); }
 .pemberitahuan { color: var(--tunggu); background: #fef3c7; border-color: #fde68a; }
 .pemberitahuan span { flex: 1; }
+.catatan { margin: 0 0 .75rem; padding: .5rem .75rem; font-size: .8125rem; font-weight: 600; color: var(--utama-tua); background: var(--muda); border-radius: .75rem; }
+.ket { font-size: .875rem; color: var(--redup); }

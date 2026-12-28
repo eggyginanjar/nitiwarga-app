@@ -12,7 +12,7 @@ describe.skipIf(!emulator)('kelola rumah', () => {
   beforeAll(async () => {
     db = dbTes()
     await db.doc(`orgs/${orgId}`).set({ type: 'rt', plan: 'free' })
-    await db.doc(`orgs/${orgId}/members/budi`).set({ uid: 'budi' })
+    await db.doc(`orgs/${orgId}/members/budi`).set({ uid: 'budi', role: 'owner' })
     for (const id of ['R_A_1', 'R_A_2']) await db.doc(`orgs/${orgId}/houses/${id}`).set({ active: true })
     await db.doc(`orgs/${orgId}/payments/p1`).set({ houseId: 'R_A_1', status: 'cancelled' })
     await db.doc(`orgs/${orgId}/invoices/R_A_2_2027-01`).set({ houseId: 'R_A_2' })

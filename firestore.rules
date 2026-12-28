@@ -26,7 +26,9 @@ service cloud.firestore {
       allow get: if isMember(orgId);
       // plan, saldo, dan parentRwId hanya boleh diubah server
       allow update: if isMember(orgId) && role(orgId) == 'owner'
-        && changed().hasOnly(['name', 'dueDay', 'defaultDues'])
+        && changed().hasOnly(['name', 'alamat', 'dueDay', 'defaultDues'])
+        && request.resource.data.get('alamat', '') is string
+        && request.resource.data.get('alamat', '').size() <= 200
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 60;
 
@@ -37,7 +39,7 @@ service cloud.firestore {
       // Rumah baru dibuat server (importHouses) agar batas paket tidak bisa dilewati
       match /houses/{houseId} {
         allow read: if isMember(orgId) && org(orgId).type == 'rt';
-        allow update: if isMember(orgId)
+        allow update: if isMember(orgId) && role(orgId) in ['owner', 'bendahara', 'sekretaris']
           && changed().hasOnly(['block', 'number', 'residentName', 'phone', 'duesAmount'])
           && request.resource.data.duesAmount is int
           && request.resource.data.duesAmount >= 0;
@@ -48,7 +50,8 @@ service cloud.firestore {
       match /expenses/{expenseId} {
         allow read: if isMember(orgId);
         // Dokumen dengan field "source" (mis. setoran) tidak bisa dihapus
-        allow delete: if isMember(orgId) && !('source' in resource.data)
+        allow delete: if isMember(orgId) && role(orgId) in ['owner', 'bendahara']
+          && !('source' in resource.data)
           && monthOpen(orgId, resource.data.period);
       }
 

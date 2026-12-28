@@ -8,7 +8,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { db } from '../firebase'
 import { ringkasanRumah, rupiah, saldoKas } from '../lib/kas'
-import { muatOrg, negara, orgAktif } from '../lib/org'
+import { bolehUang, muatOrg, negara, orgAktif } from '../lib/org'
 
 const router = useRouter()
 const org = computed(orgAktif)
@@ -45,8 +45,9 @@ async function muatRingkasan(o) {
 onMounted(muatOrg)
 watch(() => org.value?.id, () => muatRingkasan(org.value), { immediate: true })
 
-const aksi = computed(() => {
-  const o = org.value
+const aksi = computed(() => semuaAksi(org.value).filter((a) => bolehUang(org.value) || !a.nama.startsWith('Catat')))
+
+function semuaAksi(o) {
   if (o.type === 'rw') {
     return [
       { nama: 'Rekap RT', ke: `/rw/${o.id}`, ikon: ChartBarIcon },
@@ -60,7 +61,7 @@ const aksi = computed(() => {
     { nama: 'Laporan', ke: `/rt/${o.id}/laporan`, ikon: DocumentChartBarIcon },
     { nama: 'Rumah', ke: `/rt/${o.id}/rumah`, ikon: HomeModernIcon },
   ]
-})
+}
 </script>
 
 <template>
@@ -72,12 +73,14 @@ const aksi = computed(() => {
     <h1>Selamat datang</h1>
     <p>Buat RT atau RW untuk mulai mencatat kas.</p>
     <button @click="router.push('/setup')"><PlusIcon class="ikon" /> Buat RT / RW</button>
+    <button class="sekunder" @click="router.push('/gabung')">Saya punya kode pengurus</button>
     <p class="redup"><RouterLink to="/lainnya">Keluar dan menu lainnya</RouterLink></p>
   </div>
 
   <template v-else>
     <section class="utama">
       <div class="label-utama">Saldo kas {{ org.name }}</div>
+      <div v-if="org.alamat" class="label-utama">{{ org.alamat }}</div>
       <div class="saldo">{{ data ? rupiah(data.saldo) : 'Menghitung…' }}</div>
 
       <template v-if="data && org.type === 'rt' && data.lunas + data.belum > 0">

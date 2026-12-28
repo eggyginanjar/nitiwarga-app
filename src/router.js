@@ -14,6 +14,9 @@ import Setoran from './views/Setoran.vue'
 import SetoranRw from './views/SetoranRw.vue'
 import Privasi from './views/Privasi.vue'
 import Lainnya from './views/Lainnya.vue'
+import Pengurus from './views/Pengurus.vue'
+import GabungPengurus from './views/GabungPengurus.vue'
+import Profil from './views/Profil.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -23,6 +26,9 @@ export const router = createRouter({
     { path: '/', component: Beranda },
     { path: '/setup', component: Setup },
     { path: '/lainnya', component: Lainnya },
+    { path: '/gabung', component: GabungPengurus },
+    { path: '/pengurus/:orgId', component: Pengurus },
+    { path: '/profil/:orgId', component: Profil },
     { path: '/rt/:orgId/rumah', component: Rumah },
     { path: '/rt/:orgId/tagihan', component: Tagihan },
     { path: '/rt/:orgId/pengeluaran', component: Pengeluaran },

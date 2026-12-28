@@ -1,3 +1,4 @@
+import { cekPeran, UANG } from './roles.js'
 import { HttpsError } from 'firebase-functions/v2/https'
 import { periodeBuku, tanggalWIB } from './period.js'
 
@@ -18,9 +19,7 @@ export async function catatPengeluaran(db, uid, data, sekarang = new Date()) {
   const ref = orgRef.collection('expenses').doc(expenseId)
 
   return db.runTransaction(async (tx) => {
-    if (!(await tx.get(orgRef.collection('members').doc(uid))).exists) {
-      throw new HttpsError('permission-denied', 'Anda bukan pengurus organisasi ini.')
-    }
+    cekPeran(await tx.get(orgRef.collection('members').doc(uid)), UANG)
     const lama = (await tx.get(ref)).data()
     if (lama) return { period: lama.period }
     const org = (await tx.get(orgRef)).data()

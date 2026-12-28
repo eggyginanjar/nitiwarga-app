@@ -8,6 +8,7 @@ const bilanganBulat = (v, min, max) => Number.isInteger(v) && v >= min && v <= m
 export async function buatOrg(db, uid, data) {
   const { type, name, dueDay, defaultDues, openingBalance } = data ?? {}
   const nama = typeof name === 'string' ? name.trim() : ''
+  const alamat = typeof data?.alamat === 'string' ? data.alamat.trim().slice(0, 200) : ''
   if (!['rt', 'rw'].includes(type) || nama.length < 3 || nama.length > 60) {
     throw new HttpsError('invalid-argument', 'Tingkat atau nama tidak valid.')
   }
@@ -32,6 +33,7 @@ export async function buatOrg(db, uid, data) {
     tx.create(org, {
       type,
       name: nama,
+      alamat,
       plan: 'free',
       openingBalance,
       ...(type === 'rt' ? { dueDay, defaultDues, parentRwId: null } : {}),

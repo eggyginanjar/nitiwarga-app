@@ -55,6 +55,10 @@ describe('hal yang hanya boleh dilakukan server', () => {
   it('tidak bisa mengubah saldo awal', () => assertFails(updateDoc(doc(sebagai('budi'), 'orgs/rt1'), { openingBalance: 999 })))
   it('tidak bisa menandai lunas', () => assertFails(updateDoc(doc(sebagai('budi'), 'orgs/rt1/invoices/h1_2027-01'), { status: 'paid' })))
   it('tidak bisa menambah rumah langsung', () => assertFails(setDoc(doc(sebagai('budi'), 'orgs/rt1/houses/h2'), { duesAmount: 1 })))
+  it('ketua tidak bisa mengubah data rumah', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'orgs/rt1/members/tono'), { uid: 'tono', role: 'ketua' }))
+    await assertFails(updateDoc(doc(sebagai('tono'), 'orgs/rt1/houses/h1'), { duesAmount: 1 }))
+  })
   it('tidak bisa menambah anggota', () => assertFails(setDoc(doc(sebagai('budi'), 'orgs/rt1/members/x'), { uid: 'x', role: 'owner' })))
   it('boleh mengubah nama warga', () => assertSucceeds(updateDoc(doc(sebagai('budi'), 'orgs/rt1/houses/h1'), { residentName: 'B' })))
 })

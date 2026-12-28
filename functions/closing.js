@@ -1,3 +1,4 @@
+import { cekPeran, UANG } from './roles.js'
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 
@@ -18,9 +19,7 @@ export async function tutupBulan(db, uid, data, sekarang = new Date()) {
   const orgRef = db.collection('orgs').doc(orgId)
 
   return db.runTransaction(async (tx) => {
-    if (!(await tx.get(orgRef.collection('members').doc(uid))).exists) {
-      throw new HttpsError('permission-denied', 'Anda bukan pengurus RT ini.')
-    }
+    cekPeran(await tx.get(orgRef.collection('members').doc(uid)), UANG)
     const org = (await tx.get(orgRef)).data()
     if (org?.type !== 'rt') throw new HttpsError('failed-precondition', 'Tutup bulan hanya untuk RT.')
     const alasan = bolehDitutup(period, org.closedUntil, sekarang, org.cutoffDay ?? 0)

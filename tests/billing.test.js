@@ -24,7 +24,7 @@ describe.skipIf(!emulator)('tagihan dan pembayaran', () => {
   beforeAll(async () => {
     db = dbTes()
     await db.doc(`orgs/${orgId}`).set({ type: 'rt', plan: 'free' })
-    await db.doc(`orgs/${orgId}/members/budi`).set({ uid: 'budi' })
+    await db.doc(`orgs/${orgId}/members/budi`).set({ uid: 'budi', role: 'owner' })
     await db.doc(`orgs/${orgId}/houses/R_A_1`).set({ active: true, duesAmount: 50000 })
   })
   it('tagihan tidak terbit ganda', async () => {

@@ -56,6 +56,8 @@ function ganti(e) {
   </header>
 
   <main class="wadah" :class="{ bernavigasi: kerangka && aktif }">
+    <p v-if="kerangka && aktif?.peran === 'ketua'" class="catatan">Anda masuk sebagai Ketua: hanya bisa melihat.</p>
+    <p v-else-if="kerangka && aktif?.peran === 'sekretaris'" class="catatan">Anda masuk sebagai Sekretaris: uang dicatat oleh bendahara.</p>
     <RouterView :key="route.fullPath" />
   </main>
 

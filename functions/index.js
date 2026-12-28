@@ -11,6 +11,7 @@ import { aturTutupBuku } from './cutoff.js'
 import { aturSetoran, laporSetoran, putuskanSetoran } from './setoran.js'
 import { kelolaRumah } from './house-admin.js'
 import { buatOrg } from './orgs.js'
+import { undangPengurus, gabungPengurus, kelolaPengurus } from './members.js'
 
 initializeApp()
 const db = getFirestore()
@@ -45,6 +46,10 @@ export const submitContribution = onCall(opsi, (req) => laporSetoran(db, wajibLo
 export const reviewContribution = onCall(opsi, (req) => putuskanSetoran(db, wajibLogin(req), req.data))
 
 export const manageHouse = onCall(opsi, (req) => kelolaRumah(db, wajibLogin(req), req.data))
+
+export const inviteMember = onCall(opsi, (req) => undangPengurus(db, wajibLogin(req), req.auth.token, req.data))
+export const joinOrg = onCall(opsi, (req) => gabungPengurus(db, wajibLogin(req), req.auth.token, req.data))
+export const manageMember = onCall(opsi, (req) => kelolaPengurus(db, wajibLogin(req), req.data))
 
 export const generateInvoices = onSchedule(
   { schedule: '0 6 1 * *', timeZone: 'Asia/Jakarta', region: 'asia-southeast2' },

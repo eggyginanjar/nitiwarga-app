@@ -3,11 +3,11 @@ import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { signOut } from 'firebase/auth'
 import {
-  ArrowLeftStartOnRectangleIcon, ArrowsRightLeftIcon, CalendarDaysIcon, ChevronRightIcon,
+  ArrowLeftStartOnRectangleIcon, ArrowsRightLeftIcon, BuildingOffice2Icon, CalendarDaysIcon, ChevronRightIcon, KeyIcon, UserGroupIcon,
   HomeModernIcon, LinkIcon, PlusCircleIcon, ShieldCheckIcon,
 } from '@heroicons/vue/24/outline'
 import { auth } from '../firebase'
-import { kosongkanOrg, muatOrg, orgAktif } from '../lib/org'
+import { kosongkanOrg, muatOrg, NAMA_PERAN, orgAktif } from '../lib/org'
 
 const router = useRouter()
 const org = computed(orgAktif)
@@ -16,12 +16,18 @@ onMounted(muatOrg)
 const daftar = computed(() => {
   const o = org.value
   const hasil = []
+  const pemilik = o?.peran === 'owner'
+  if (o) {
+    hasil.push({ nama: 'Pengurus', ket: NAMA_PERAN[o.peran], ke: `/pengurus/${o.id}`, ikon: UserGroupIcon })
+    hasil.push({ nama: `Profil ${o.type.toUpperCase()}`, ket: o.alamat || 'Alamat belum diisi', ke: `/profil/${o.id}`, ikon: BuildingOffice2Icon })
+  }
   if (o?.type === 'rt') {
     hasil.push({ nama: 'Daftar rumah', ket: 'Warga, iuran, dan rumah kosong', ke: `/rt/${o.id}/rumah`, ikon: HomeModernIcon })
     if (o.parentRwId) hasil.push({ nama: 'Setoran ke RW', ket: o.parentRwName, ke: `/rt/${o.id}/setoran`, ikon: ArrowsRightLeftIcon })
-    hasil.push({ nama: 'Hubungan RW', ket: o.parentRwId ? 'Sudah terhubung' : 'Gabung dengan kode undangan', ke: `/rt/${o.id}/rw`, ikon: LinkIcon })
+    if (pemilik) hasil.push({ nama: 'Hubungan RW', ket: o.parentRwId ? 'Sudah terhubung' : 'Gabung dengan kode undangan', ke: `/rt/${o.id}/rw`, ikon: LinkIcon })
   }
-  if (o) hasil.push({ nama: 'Tanggal tutup buku', ket: 'Batas periode kas', ke: `/atur/${o.id}`, ikon: CalendarDaysIcon })
+  if (pemilik) hasil.push({ nama: 'Tanggal tutup buku', ket: 'Batas periode kas', ke: `/atur/${o.id}`, ikon: CalendarDaysIcon })
+  hasil.push({ nama: 'Gabung sebagai pengurus', ket: 'Pakai kode undangan', ke: '/gabung', ikon: KeyIcon })
   hasil.push({ nama: 'Tambah RT / RW', ke: '/setup', ikon: PlusCircleIcon })
   hasil.push({ nama: 'Kebijakan privasi', ke: '/privasi', ikon: ShieldCheckIcon })
   return hasil

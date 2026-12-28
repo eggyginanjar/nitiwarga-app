@@ -6,7 +6,7 @@ import { functions } from '../firebase'
 import { muatOrg, pilihOrg } from '../lib/org'
 
 const router = useRouter()
-const form = reactive({ type: 'rt', name: '', dueDay: 10, defaultDues: 50000, openingBalance: 0 })
+const form = reactive({ type: 'rt', name: '', alamat: '', dueDay: 10, defaultDues: 50000, openingBalance: 0 })
 const kirim = ref(false)
 const galat = ref('')
 
@@ -33,6 +33,7 @@ async function simpan() {
       <select v-model="form.type"><option value="rt">RT</option><option value="rw">RW</option></select>
     </label>
     <label>Nama<input v-model.trim="form.name" required minlength="3" maxlength="60" placeholder="RT 03 RW 05 Melati" /></label>
+    <label>Alamat<textarea v-model.trim="form.alamat" rows="3" maxlength="200" placeholder="Perumahan, kelurahan, kecamatan, kota" /></label>
     <template v-if="form.type === 'rt'">
       <label>Iuran per bulan (Rp)<input v-model.number="form.defaultDues" type="number" min="0" step="1" required /></label>
       <label>Jatuh tempo (tanggal)<input v-model.number="form.dueDay" type="number" min="1" max="28" required /></label>
