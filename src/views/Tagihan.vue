@@ -1,0 +1,115 @@
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
+import { httpsCallable } from 'firebase/functions'
+import { db, functions } from '../firebase'
+import { tautanWA } from '../lib/wa'
+import { saldoKas } from '../lib/kas'
+
+const orgId = useRoute().params.orgId
+const org = ref(null)
+const rumah = ref([])
+const tagihan = ref([])
+const rekap = ref([])
+const pengeluaran = ref([])
+const filter = ref('belum')
+const form = reactive({ houseId: null, paymentId: '', amount: 0, method: 'cash' })
+const memuat = ref(true)
+const kirim = ref(false)
+const pesan = ref('')
+const galat = ref('')
+
+const rupiah = (n) => 'Rp ' + n.toLocaleString('id-ID')
+const bulan = (p) => new Date(`${p}-01T00:00:00Z`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+const baris = computed(() => rumah.value.filter((r) => r.active).map((r) => {
+  const kurang = tagihan.value.filter((t) => t.houseId === r.id && t.paidAmount < t.amount)
+    .sort((a, b) => a.period.localeCompare(b.period))
+  return { ...r, kurang, total: kurang.reduce((s, t) => s + t.amount - t.paidAmount, 0) }
+}).sort((a, b) => `${a.block} ${a.number}`.localeCompare(`${b.block} ${b.number}`, 'id', { numeric: true })))
+
+const tampil = computed(() => baris.value.filter((r) => (filter.value === 'belum' ? r.total > 0 : r.total === 0)))
+const saldo = computed(() => saldoKas(org.value?.openingBalance ?? 0, rekap.value, pengeluaran.value))
+const jumlahBelum = computed(() => baris.value.filter((r) => r.total > 0).length)
+
+async function muat() {
+  const ambil = async (nama) => (await getDocs(collection(db, 'orgs', orgId, nama))).docs.map((d) => ({ id: d.id, ...d.data() }))
+  try {
+    org.value = (await getDoc(doc(db, 'orgs', orgId))).data()
+    ;[rumah.value, tagihan.value, rekap.value, pengeluaran.value] =
+      await Promise.all([ambil('houses'), ambil('invoices'), ambil('summaries'), ambil('expenses')])
+  } catch {
+    galat.value = 'Data tidak bisa dimuat.'
+  } finally {
+    memuat.value = false
+  }
+}
+onMounted(muat)
+
+async function jalankan(nama, data, sukses) {
+  kirim.value = true
+  pesan.value = galat.value = ''
+  try {
+    const hasil = await httpsCallable(functions, nama)(data)
+    pesan.value = sukses(hasil.data)
+    form.houseId = null
+    await muat()
+  } catch (e) {
+    galat.value = e.message || 'Gagal. Coba lagi.'
+  } finally {
+    kirim.value = false
+  }
+}
+
+const buat = () => jalankan('createInvoices', { orgId },
+  (d) => (d.dibuat ? `${d.dibuat} tagihan ${bulan(d.period)} dibuat.` : `Tagihan ${bulan(d.period)} sudah lengkap.`))
+
+function bukaForm(r) {
+  Object.assign(form, { houseId: r.id, paymentId: crypto.randomUUID(), amount: r.total, method: 'cash' })
+}
+
+const catat = () => jalankan('recordPayment', { orgId, ...form }, () => 'Pembayaran tercatat.')
+
+const pengingat = (r) => tautanWA(r.phone,
+  `Yth. warga ${r.block} ${r.number}, kami mengingatkan iuran ${org.value.name} sebesar ${rupiah(r.total)} ` +
+  `(${r.kurang.map((t) => bulan(t.period)).join(', ')}). Terima kasih.`)
+</script>
+
+<template>
+  <RouterLink to="/">← Beranda</RouterLink>
+  <h1>Tagihan</h1>
+  <p v-if="memuat">Memuat…</p>
+  <template v-else>
+    <div class="kartu">
+      Saldo kas <h2>{{ rupiah(saldo) }}</h2>
+      {{ baris.length - jumlahBelum }} lunas · {{ jumlahBelum }} belum
+    </div>
+    <button :disabled="kirim" @click="buat">Buat tagihan bulan ini</button>
+    <p v-if="pesan">{{ pesan }}</p>
+    <p v-if="galat" class="galat">{{ galat }}</p>
+    <label>Tampilkan
+      <select v-model="filter"><option value="belum">Belum lunas</option><option value="lunas">Tidak ada tunggakan</option></select>
+    </label>
+
+    <div v-for="r in tampil" :key="r.id" class="kartu">
+      <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}
+      <template v-if="r.total > 0">
+        <div>{{ rupiah(r.total) }} · {{ r.kurang.map((t) => bulan(t.period)).join(', ') }}</div>
+        <form v-if="form.houseId === r.id" @submit.prevent="catat">
+          <label>Nominal (Rp)<input v-model.number="form.amount" type="number" min="1" :max="r.total" step="1" required /></label>
+          <label>Cara bayar
+            <select v-model="form.method"><option value="cash">Tunai</option><option value="transfer">Transfer</option></select>
+          </label>
+          <button :disabled="kirim">{{ kirim ? 'Menyimpan…' : 'Simpan pembayaran' }}</button>
+          <button type="button" class="sekunder" @click="form.houseId = null">Batal</button>
+        </form>
+        <template v-else>
+          <button @click="bukaForm(r)">Catat bayar</button>
+          <p><a :href="pengingat(r)" target="_blank" rel="noopener">Ingatkan lewat WhatsApp</a></p>
+        </template>
+      </template>
+    </div>
+    <p v-if="!tampil.length">Tidak ada rumah di daftar ini.</p>
+  </template>
+</template>

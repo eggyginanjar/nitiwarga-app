@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function orgPath(orgId) { return /databases/$(database)/documents/orgs/$(orgId); }
+    function isMember(orgId) {
+      return signedIn() && exists(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid));
+    }
+    function org(orgId) { return get(orgPath(orgId)).data; }
+    function role(orgId) {
+      return get(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid)).data.role;
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // closedUntil = bulan terakhir yang ditutup; bulan itu dan sebelumnya terkunci
+    function monthOpen(orgId, period) {
+      return period > org(orgId).get('closedUntil', '');
+    }
+
+    // Agar pengguna bisa mencari organisasi yang ia ikuti
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /orgs/{orgId} {
+      allow get: if isMember(orgId);
+      // plan, saldo, dan parentRwId hanya boleh diubah server
+      allow update: if isMember(orgId) && role(orgId) == 'owner'
+        && changed().hasOnly(['name', 'dueDay', 'defaultDues'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 60;
+
+      match /members/{uid} {
+        allow read: if isMember(orgId);
+      }
+
+      // Rumah baru dibuat server (importHouses) agar batas paket tidak bisa dilewati
+      match /houses/{houseId} {
+        allow read: if isMember(orgId) && org(orgId).type == 'rt';
+        allow update: if isMember(orgId)
+          && changed().hasOnly(['block', 'number', 'residentName', 'phone', 'duesAmount'])
+          && request.resource.data.duesAmount is int
+          && request.resource.data.duesAmount >= 0;
+      }
+
+      // Pengeluaran dicatat server (recordExpense) agar masuk periode buku yang benar.
+      // Dari aplikasi hanya bisa dihapus selama periodenya belum ditutup.
+      match /expenses/{expenseId} {
+        allow read: if isMember(orgId);
+        // Dokumen dengan field "source" (mis. setoran) tidak bisa dihapus
+        allow delete: if isMember(orgId) && !('source' in resource.data)
+          && monthOpen(orgId, resource.data.period);
+      }
+
+      match /invoices/{id}  { allow read: if isMember(orgId); }
+      match /payments/{id}  { allow read: if isMember(orgId); }
+      match /summaries/{id} { allow read: if isMember(orgId); }
+      match /auditLogs/{id} { allow read: if isMember(orgId); }
+
+      match /rts/{id}           { allow read: if isMember(orgId) && org(orgId).type == 'rw'; }
+      match /rtReports/{id}     { allow read: if isMember(orgId) && org(orgId).type == 'rw'; }
+      match /contributions/{id} { allow read: if isMember(orgId) && org(orgId).type == 'rw'; }
+    }
+
+    // linkTokens dan rwInvites sengaja tidak punya aturan: semua akses dari aplikasi ditolak
+  }
+}

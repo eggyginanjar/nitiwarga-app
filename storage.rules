@@ -1,0 +1,22 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember(orgId) {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/orgs/$(orgId)/members/$(request.auth.uid));
+    }
+
+    match /orgs/{orgId}/receipts/{file} {
+      allow read: if isMember(orgId);
+      allow create: if isMember(orgId)
+        && firestore.get(/databases/(default)/documents/orgs/$(orgId)).data.plan in ['pro', 'rw']
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
+    }
+
+    // Bukti bayar warga diunggah lewat Cloud Function
+    match /orgs/{orgId}/proofs/{file} {
+      allow read: if isMember(orgId);
+    }
+  }
+}

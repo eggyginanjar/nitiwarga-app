@@ -1,0 +1,11 @@
+:root { font-family: system-ui, sans-serif; color: #0f172a; background: #f8fafc; }
+body { margin: 0; }
+.wadah { max-width: 28rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { color: #0f766e; margin-bottom: .25rem; }
+label { display: block; margin: .75rem 0; font-weight: 600; }
+input, select { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; padding: .65rem; font: inherit; border: 1px solid #cbd5e1; border-radius: .5rem; }
+button { width: 100%; margin-top: .75rem; padding: .75rem; font: inherit; font-weight: 600; color: #fff; background: #0f766e; border: 0; border-radius: .5rem; }
+button:disabled { opacity: .6; }
+button.sekunder { color: #0f766e; background: transparent; border: 1px solid #0f766e; }
+.kartu { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1rem; margin-top: .75rem; }
+.galat { color: #b91c1c; }
