@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '../firebase'
+import { muatOrg, pilihOrg } from '../lib/org'
 
 const router = useRouter()
 const form = reactive({ type: 'rt', name: '', dueDay: 10, defaultDues: 50000, openingBalance: 0 })
@@ -13,10 +14,12 @@ async function simpan() {
   kirim.value = true
   galat.value = ''
   try {
-    await httpsCallable(functions, 'createOrg')({ ...form })
+    const { data } = await httpsCallable(functions, 'createOrg')({ ...form })
+    await muatOrg()
+    pilihOrg(data.orgId)
     router.push('/')
   } catch (e) {
-    galat.value = e.message || 'Gagal menyimpan.'
+    galat.value = e.message.replace(/\s*\[\d{3}\]$/, '') || 'Gagal menyimpan.'
   } finally {
     kirim.value = false
   }

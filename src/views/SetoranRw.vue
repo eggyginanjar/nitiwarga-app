@@ -60,7 +60,6 @@ function putuskan(s, action, tanya) {
 </script>
 
 <template>
-  <RouterLink :to="`/rw/${orgId}`">← Dasbor RW</RouterLink>
   <h1>Setoran RT</h1>
   <p v-if="pesan">{{ pesan }}</p>
   <p v-if="galat" class="galat">{{ galat }}</p>

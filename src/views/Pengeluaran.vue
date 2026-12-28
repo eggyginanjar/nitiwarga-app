@@ -58,7 +58,6 @@ async function hapus(e) {
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
   <h1>Pengeluaran</h1>
   <form class="kartu" @submit.prevent="simpan">
     <label>Tanggal<input v-model="form.date" type="date" :max="hariIni()" required /></label>

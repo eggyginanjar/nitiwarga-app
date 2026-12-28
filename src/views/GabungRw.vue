@@ -48,7 +48,6 @@ const keluar = () => jalankan(async () => {
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
   <h1>Hubungan RW</h1>
   <p v-if="galat" class="galat">{{ galat }}</p>
   <template v-if="org?.parentRwId">

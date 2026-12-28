@@ -97,7 +97,6 @@ async function batalkan(p) {
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
   <h1>Laporan</h1>
   <p v-if="pesan">{{ pesan }}</p>
   <p v-if="galat" class="galat">{{ galat }}</p>

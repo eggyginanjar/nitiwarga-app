@@ -13,6 +13,7 @@ import TutupBuku from './views/TutupBuku.vue'
 import Setoran from './views/Setoran.vue'
 import SetoranRw from './views/SetoranRw.vue'
 import Privasi from './views/Privasi.vue'
+import Lainnya from './views/Lainnya.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -21,6 +22,7 @@ export const router = createRouter({
     { path: '/privasi', component: Privasi, meta: { publik: true } },
     { path: '/', component: Beranda },
     { path: '/setup', component: Setup },
+    { path: '/lainnya', component: Lainnya },
     { path: '/rt/:orgId/rumah', component: Rumah },
     { path: '/rt/:orgId/tagihan', component: Tagihan },
     { path: '/rt/:orgId/pengeluaran', component: Pengeluaran },

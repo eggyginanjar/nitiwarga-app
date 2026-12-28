@@ -9,7 +9,7 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { navigateFallbackDenylist: [/\.xlsx$/] },
+      workbox: { navigateFallbackDenylist: [/\.xlsx$/], globPatterns: ['**/*.{js,css,html,woff2}'] },
       manifest: {
         name: 'NitiWarga',
         short_name: 'NitiWarga',

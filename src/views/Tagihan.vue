@@ -77,7 +77,6 @@ const pengingat = (r) => tautanWA(r.phone,
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
   <h1>Tagihan</h1>
   <p v-if="memuat">Memuat…</p>
   <template v-else>

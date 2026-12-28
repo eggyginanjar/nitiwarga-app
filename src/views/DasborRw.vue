@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../firebase'
@@ -9,7 +9,6 @@ import { rekapRw, teksRekapRw } from '../lib/rw'
 import { periodeBuku } from '../../functions/period.js'
 
 const orgId = useRoute().params.orgId
-const router = useRouter()
 const period = ref(hariIni().slice(0, 7))
 const data = ref(null)
 const kode = ref('')
@@ -53,8 +52,7 @@ async function salin(teks) {
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
-  <h1>Dasbor RW</h1>
+  <h1>Rekap RT</h1>
   <p v-if="pesan">{{ pesan }}</p>
   <p v-if="galat" class="galat">{{ galat }}</p>
   <template v-if="data">
@@ -75,8 +73,6 @@ async function salin(teks) {
         <div>Pengeluaran: {{ rupiah(kasRw.keluar) }}</div>
         <h2>Saldo RW: {{ rupiah(kasRw.akhir) }}</h2>
       </div>
-      <button @click="router.push(`/rw/${orgId}/setoran`)">Setoran RT</button>
-      <button class="sekunder" @click="router.push(`/rw/${orgId}/pengeluaran`)">Pengeluaran RW</button>
       <h2>Rekap kas RT</h2>
       <p v-if="!rekap.baris.length">Belum ada RT yang bergabung.</p>
       <template v-else>

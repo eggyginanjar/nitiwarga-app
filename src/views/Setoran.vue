@@ -51,7 +51,6 @@ async function lapor() {
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
   <h1>Setoran ke RW</h1>
   <p v-if="pesan">{{ pesan }}</p>
   <p v-if="galat" class="galat">{{ galat }}</p>

@@ -114,7 +114,6 @@ async function kelola(r, action, tanya) {
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
   <h1>Daftar rumah</h1>
 
   <div class="kartu">

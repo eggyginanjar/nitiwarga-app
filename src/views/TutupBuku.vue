@@ -41,7 +41,6 @@ async function simpan() {
 </script>
 
 <template>
-  <RouterLink to="/">← Beranda</RouterLink>
   <h1>Tanggal tutup buku</h1>
   <p v-if="galat" class="galat">{{ galat }}</p>
   <form v-if="org" @submit.prevent="simpan">
