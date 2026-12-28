@@ -9,6 +9,7 @@ import { buatUndangan, gabungRw, keluarRw } from './rw.js'
 import { catatPengeluaran } from './expenses.js'
 import { aturTutupBuku } from './cutoff.js'
 import { aturSetoran, laporSetoran, putuskanSetoran } from './setoran.js'
+import { kelolaRumah } from './house-admin.js'
 
 initializeApp()
 const db = getFirestore()
@@ -72,6 +73,8 @@ export const setCutoff = onCall(opsi, (req) => aturTutupBuku(db, wajibLogin(req)
 export const setContributionDue = onCall(opsi, (req) => aturSetoran(db, wajibLogin(req), req.data))
 export const submitContribution = onCall(opsi, (req) => laporSetoran(db, wajibLogin(req), req.data))
 export const reviewContribution = onCall(opsi, (req) => putuskanSetoran(db, wajibLogin(req), req.data))
+
+export const manageHouse = onCall(opsi, (req) => kelolaRumah(db, wajibLogin(req), req.data))
 
 export const generateInvoices = onSchedule(
   { schedule: '0 6 1 * *', timeZone: 'Asia/Jakarta', region: 'asia-southeast2' },

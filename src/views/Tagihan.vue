@@ -23,11 +23,11 @@ const galat = ref('')
 const rupiah = (n) => 'Rp ' + n.toLocaleString('id-ID')
 const bulan = (p) => new Date(`${p}-01T00:00:00Z`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-const baris = computed(() => rumah.value.filter((r) => r.active).map((r) => {
+const baris = computed(() => rumah.value.map((r) => {
   const kurang = tagihan.value.filter((t) => t.houseId === r.id && t.paidAmount < t.amount)
     .sort((a, b) => a.period.localeCompare(b.period))
   return { ...r, kurang, total: kurang.reduce((s, t) => s + t.amount - t.paidAmount, 0) }
-}).sort((a, b) => `${a.block} ${a.number}`.localeCompare(`${b.block} ${b.number}`, 'id', { numeric: true })))
+}).filter((r) => r.active || r.total > 0).sort((a, b) => `${a.block} ${a.number}`.localeCompare(`${b.block} ${b.number}`, 'id', { numeric: true })))
 
 const tampil = computed(() => baris.value.filter((r) => (filter.value === 'belum' ? r.total > 0 : r.total === 0)))
 const saldo = computed(() => saldoKas(org.value?.openingBalance ?? 0, rekap.value, pengeluaran.value))
@@ -93,7 +93,7 @@ const pengingat = (r) => tautanWA(r.phone,
     </label>
 
     <div v-for="r in tampil" :key="r.id" class="kartu">
-      <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}
+      <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}<span v-if="!r.active"> (kosong)</span>
       <template v-if="r.total > 0">
         <div>{{ rupiah(r.total) }} · {{ r.kurang.map((t) => bulan(t.period)).join(', ') }}</div>
         <form v-if="form.houseId === r.id" @submit.prevent="catat">

@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 
-const BATAS_RUMAH = { free: 30, pro: 150, rw: 150 }
+export const BATAS_RUMAH = { free: 30, pro: 150, rw: 150 }
 export const MAKS_TUNGGAKAN = 12
 
 const teks = (v) => (typeof v === 'string' ? v.trim() : '')

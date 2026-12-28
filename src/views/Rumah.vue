@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { collection, getDocs } from 'firebase/firestore'
+import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { readSheet } from 'read-excel-file/browser'
 import { db, functions } from '../firebase'
@@ -13,8 +13,14 @@ const pratinjau = ref(null)
 const pesan = ref('')
 const galat = ref('')
 const kirim = ref(false)
+const kosong = () => ({ block: '', number: '', residentName: '', phone: '', duesAmount: null, arrearsMonths: 0 })
+const tambah = ref(null)
+const ubah = reactive({ id: null, residentName: '', phone: '', duesAmount: 0 })
+const cari = ref('')
 
-const urut = computed(() => [...rumah.value].sort((a, b) =>
+const tersaring = computed(() => rumah.value.filter((r) =>
+  `${r.block} ${r.number} ${r.residentName}`.toLowerCase().includes(cari.value.trim().toLowerCase())))
+const urut = computed(() => [...tersaring.value].sort((a, b) =>
   `${a.block} ${a.number}`.localeCompare(`${b.block} ${b.number}`, 'id', { numeric: true })))
 
 async function muat() {
@@ -54,6 +60,57 @@ async function impor() {
     kirim.value = false
   }
 }
+
+async function jalankan(aksi, berhasil) {
+  kirim.value = true
+  pesan.value = galat.value = ''
+  try {
+    pesan.value = (await aksi()) ?? berhasil
+    await muat()
+    return true
+  } catch (err) {
+    galat.value = err.message || 'Gagal menyimpan.'
+    return false
+  } finally {
+    kirim.value = false
+  }
+}
+
+async function simpanBaru() {
+  const baris = { ...tambah.value }
+  // kosong berarti memakai iuran default RT
+  if (baris.duesAmount === '' || baris.duesAmount === null) delete baris.duesAmount
+  const ok = await jalankan(async () => {
+    const { data } = await httpsCallable(functions, 'importHouses')({ orgId, rows: [baris] })
+    if (!data.ditambah) throw new Error('Rumah dengan blok dan nomor itu sudah ada.')
+    return 'Rumah ditambahkan.'
+  })
+  if (ok) tambah.value = null
+}
+
+function bukaUbah(r) {
+  Object.assign(ubah, { id: r.id, residentName: r.residentName, phone: r.phone, duesAmount: r.duesAmount })
+}
+
+const simpanRumah = (id, isi, berhasil) => jalankan(() => updateDoc(doc(db, 'orgs', orgId, 'houses', id), isi), berhasil)
+
+async function simpanUbah() {
+  const { id, ...isi } = ubah
+  if (await simpanRumah(id, isi, 'Perubahan disimpan.')) ubah.id = null
+}
+
+async function hapusWarga(r) {
+  if (!confirm(`Hapus nama dan nomor HP warga rumah ${r.block} ${r.number}? Riwayat kas dan tunggakan rumah tetap ada.`)) return
+  if (await simpanRumah(r.id, { residentName: '', phone: '' }, 'Data warga dihapus.')) ubah.id = null
+}
+
+async function kelola(r, action, tanya) {
+  if (!confirm(`${tanya} rumah ${r.block} ${r.number}?`)) return
+  const ok = await jalankan(async () => {
+    await httpsCallable(functions, 'manageHouse')({ orgId, houseId: r.id, action })
+  }, 'Tersimpan.')
+  if (ok) ubah.id = null
+}
 </script>
 
 <template>
@@ -82,9 +139,35 @@ async function impor() {
     </button>
   </div>
 
-  <p>{{ rumah.length }} rumah</p>
+  <button v-if="!tambah" @click="tambah = kosong()">Tambah satu rumah</button>
+  <form v-else class="kartu" @submit.prevent="simpanBaru">
+    <label>Blok<input v-model.trim="tambah.block" maxlength="10" pattern="[A-Za-z0-9 \-]*" /></label>
+    <label>Nomor<input v-model.trim="tambah.number" required maxlength="10" pattern="[A-Za-z0-9 \-]+" /></label>
+    <label>Nama warga<input v-model.trim="tambah.residentName" maxlength="60" /></label>
+    <label>Nomor HP<input v-model.trim="tambah.phone" type="tel" maxlength="20" pattern="[0-9+ \-]*" /></label>
+    <label>Iuran per bulan (Rp)<input v-model.number="tambah.duesAmount" type="number" min="0" step="1" placeholder="Kosongkan untuk iuran default" /></label>
+    <label>Tunggakan (bulan)<input v-model.number="tambah.arrearsMonths" type="number" min="0" max="12" step="1" required /></label>
+    <button :disabled="kirim">Simpan rumah</button>
+    <button type="button" class="sekunder" @click="tambah = null">Batal</button>
+  </form>
+
+  <p>{{ rumah.filter((r) => r.active).length }} rumah aktif dari {{ rumah.length }}</p>
+  <label>Cari<input v-model="cari" type="search" placeholder="Blok, nomor, atau nama" /></label>
   <div v-for="r in urut" :key="r.id" class="kartu">
-    <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}
+    <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}<span v-if="!r.active"> (kosong)</span>
     <div>Iuran: Rp {{ r.duesAmount.toLocaleString('id-ID') }}</div>
+    <button v-if="ubah.id !== r.id" class="sekunder" @click="bukaUbah(r)">Ubah</button>
+    <form v-else @submit.prevent="simpanUbah">
+      <label>Nama warga<input v-model.trim="ubah.residentName" maxlength="60" /></label>
+      <label>Nomor HP<input v-model.trim="ubah.phone" type="tel" maxlength="20" pattern="[0-9+ \-]*" /></label>
+      <label>Iuran per bulan (Rp)<input v-model.number="ubah.duesAmount" type="number" min="0" step="1" required /></label>
+      <p>Iuran baru berlaku untuk tagihan yang dibuat sesudah ini.</p>
+      <button :disabled="kirim">Simpan</button>
+      <button type="button" class="sekunder" @click="ubah.id = null">Batal</button>
+      <button v-if="r.active" type="button" class="sekunder" :disabled="kirim" @click="kelola(r, 'deactivate', 'Tandai kosong')">Tandai rumah kosong</button>
+      <button v-else type="button" class="sekunder" :disabled="kirim" @click="kelola(r, 'activate', 'Aktifkan lagi')">Aktifkan lagi</button>
+      <button type="button" class="sekunder" :disabled="kirim" @click="hapusWarga(r)">Hapus data warga</button>
+      <button type="button" class="sekunder" :disabled="kirim" @click="kelola(r, 'delete', 'Hapus permanen')">Hapus rumah (salah input)</button>
+    </form>
   </div>
 </template>
