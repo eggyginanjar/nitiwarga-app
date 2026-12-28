@@ -10,41 +10,10 @@ import { catatPengeluaran } from './expenses.js'
 import { aturTutupBuku } from './cutoff.js'
 import { aturSetoran, laporSetoran, putuskanSetoran } from './setoran.js'
 import { kelolaRumah } from './house-admin.js'
+import { buatOrg } from './orgs.js'
 
 initializeApp()
 const db = getFirestore()
-
-const bilanganBulat = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
-
-export const createOrg = onCall({ region: 'asia-southeast2', maxInstances: 5 }, async (req) => {
-  if (!req.auth) throw new HttpsError('unauthenticated', 'Silakan masuk dulu.')
-
-  const { type, name, dueDay, defaultDues, openingBalance } = req.data ?? {}
-  const nama = typeof name === 'string' ? name.trim() : ''
-  if (!['rt', 'rw'].includes(type) || nama.length < 3 || nama.length > 60) {
-    throw new HttpsError('invalid-argument', 'Tingkat atau nama tidak valid.')
-  }
-  if (!bilanganBulat(openingBalance, 0, 1e12)) {
-    throw new HttpsError('invalid-argument', 'Saldo awal tidak valid.')
-  }
-  if (type === 'rt' && (!bilanganBulat(dueDay, 1, 28) || !bilanganBulat(defaultDues, 0, 1e9))) {
-    throw new HttpsError('invalid-argument', 'Iuran atau jatuh tempo tidak valid.')
-  }
-
-  const org = db.collection('orgs').doc()
-  const batch = db.batch()
-  batch.set(org, {
-    type,
-    name: nama,
-    plan: 'free',
-    openingBalance,
-    ...(type === 'rt' ? { dueDay, defaultDues, parentRwId: null } : {}),
-    createdAt: FieldValue.serverTimestamp(),
-  })
-  batch.set(org.collection('members').doc(req.auth.uid), { uid: req.auth.uid, role: 'owner' })
-  await batch.commit()
-  return { orgId: org.id }
-})
 
 export const importHouses = onCall({ region: 'asia-southeast2', maxInstances: 5 }, (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Silakan masuk dulu.')
@@ -57,6 +26,7 @@ const wajibLogin = (req) => {
 }
 const opsi = { region: 'asia-southeast2', maxInstances: 5 }
 
+export const createOrg = onCall(opsi, (req) => buatOrg(db, wajibLogin(req), req.data))
 export const createInvoices = onCall(opsi, (req) => buatTagihan(db, wajibLogin(req), req.data?.orgId))
 export const recordPayment = onCall(opsi, (req) => catatPembayaran(db, wajibLogin(req), req.data))
 
