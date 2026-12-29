@@ -67,6 +67,7 @@ describe('hal yang hanya boleh dilakukan server', () => {
     await assertFails(getDoc(doc(sebagai('tono'), 'orgs/rt1/proofs/h1')))
     await assertSucceeds(getDoc(doc(sebagai('budi'), 'orgs/rt1/proofs/h1')))
   })
+  it('pengurus bisa menandai struk sudah dikirim', () => assertSucceeds(updateDoc(doc(sebagai('budi'), 'orgs/rt1/houses/h1'), { dikirim: '2027-01-05' })))
   it('tidak bisa menambah anggota', () => assertFails(setDoc(doc(sebagai('budi'), 'orgs/rt1/members/x'), { uid: 'x', role: 'owner' })))
   it('boleh mengubah nama warga', () => assertSucceeds(updateDoc(doc(sebagai('budi'), 'orgs/rt1/houses/h1'), { residentName: 'B' })))
 })

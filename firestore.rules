@@ -42,7 +42,9 @@ service cloud.firestore {
       match /houses/{houseId} {
         allow read: if isMember(orgId) && org(orgId).type == 'rt';
         allow update: if isMember(orgId) && role(orgId) in ['owner', 'bendahara', 'sekretaris']
-          && changed().hasOnly(['block', 'number', 'residentName', 'phone', 'duesAmount', 'bebas'])
+          && changed().hasOnly(['block', 'number', 'residentName', 'phone', 'duesAmount', 'bebas', 'dikirim'])
+          && request.resource.data.get('dikirim', '') is string
+          && request.resource.data.get('dikirim', '').size() <= 10
           && request.resource.data.get('bebas', []) is list
           && request.resource.data.get('bebas', []).size() <= 8
           && request.resource.data.duesAmount is int

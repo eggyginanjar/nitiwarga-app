@@ -69,3 +69,4 @@ fieldset { border: 1px solid var(--garis); border-radius: .75rem; margin: .75rem
 .bukti { display: block; max-width: 100%; max-height: 20rem; margin: .5rem auto; border-radius: .5rem; }
 .menunggu { border-color: #fde68a; background: #fffbeb; }
 .baris-teks { white-space: pre-line; }
+.terkirim { font-size: .8125rem; font-weight: 700; color: var(--utama); }

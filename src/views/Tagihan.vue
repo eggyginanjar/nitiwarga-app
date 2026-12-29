@@ -1,14 +1,14 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, updateDoc, where } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../firebase'
-import { tautanWA } from '../lib/wa'
+import { nomorWA, tautanWA } from '../lib/wa'
 import { barisStruk, pesanStruk } from '../lib/struk'
 import { bagikanPdf } from '../lib/pdf'
 import { bolehUang, muatOrg, orgAktif } from '../lib/org'
-import { saldoKas } from '../lib/kas'
+import { hariIni, saldoKas } from '../lib/kas'
 import { kasBulan } from '../../functions/funds.js'
 
 const orgId = useRoute().params.orgId
@@ -33,7 +33,12 @@ const baris = computed(() => rumah.value.map((r) => {
   return { ...r, kurang, total: kurang.reduce((s, t) => s + t.amount - t.paidAmount, 0) }
 }).filter((r) => r.active || r.total > 0).sort((a, b) => `${a.block} ${a.number}`.localeCompare(`${b.block} ${b.number}`, 'id', { numeric: true })))
 
-const tampil = computed(() => baris.value.filter((r) => (filter.value === 'belum' ? r.total > 0 : r.total === 0)))
+const dikirimBulanIni = (r) => r.dikirim?.slice(0, 7) === hariIni().slice(0, 7)
+const tanggalPendek = (t) => new Date(`${t}T00:00:00Z`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const tampil = computed(() => baris.value.filter((r) => {
+  if (filter.value === 'lunas') return r.total === 0
+  return r.total > 0 && (filter.value === 'belum' || !dikirimBulanIni(r))
+}))
 const saldo = computed(() => saldoKas(org.value?.openingBalance ?? 0, rekap.value, pengeluaran.value))
 const kas = computed(() => (org.value?.komponen?.length ? kasBulan(org.value, rekap.value, pengeluaran.value) : []))
 // sisa tagihan per komponen dari semua bulan yang belum lunas
@@ -127,6 +132,34 @@ async function siapkanStruk(r) {
     kirim.value = false
   }
 }
+const nomorBaru = ref('')
+async function simpanNomor(r) {
+  galat.value = ''
+  if (!nomorWA(nomorBaru.value)) {
+    galat.value = `Nomor HP rumah ${r.block} ${r.number} tidak dikenali. Contoh: 081234567890.`
+    return
+  }
+  try {
+    await updateDoc(doc(db, 'orgs', orgId, 'houses', r.id), { phone: nomorBaru.value })
+    nomorBaru.value = ''
+    await muat()
+    // tautan dibuat ulang karena mengikuti nomor warga
+    await siapkanStruk(rumah.value.find((x) => x.id === r.id))
+  } catch {
+    galat.value = 'Nomor tidak bisa disimpan.'
+  }
+}
+// menandai saat tombol WhatsApp ditekan; aplikasi tidak bisa tahu pesannya benar-benar terkirim
+async function tandaiDikirim(id) {
+  const dikirim = hariIni()
+  try {
+    await updateDoc(doc(db, 'orgs', orgId, 'houses', id), { dikirim })
+    const r = rumah.value.find((x) => x.id === id)
+    if (r) r.dikirim = dikirim
+  } catch {
+    galat.value = 'Tanda sudah dikirim tidak bisa disimpan.'
+  }
+}
 const unduh = () => bagikanPdf(barisStruk(struk.value.isi), `struk-${struk.value.isi.rumah.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`)
 const salin = async () => {
   await navigator.clipboard.writeText(struk.value.url)
@@ -154,11 +187,12 @@ const salin = async () => {
       <button class="sekunder" :disabled="kirim" @click="periksa(b, 'reject')">Tolak</button>
     </div>
     <label>Tampilkan
-      <select v-model="filter"><option value="belum">Belum lunas</option><option value="lunas">Tidak ada tunggakan</option></select>
+      <select v-model="filter"><option value="belum">Belum lunas</option><option value="belum-dikirim">Belum lunas, belum dikirimi bulan ini</option><option value="lunas">Tidak ada tunggakan</option></select>
     </label>
 
     <div v-for="r in tampil" :key="r.id" class="kartu">
       <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}<span v-if="!r.active"> (kosong)</span>
+      <div v-if="dikirimBulanIni(r)" class="terkirim">✓ Sudah dikirim {{ tanggalPendek(r.dikirim) }}</div>
       <template v-if="r.total > 0">
         <div>{{ rupiah(r.total) }} · {{ r.kurang.map((t) => bulan(t.period)).join(', ') }}</div>
         <div v-if="rincian(r)" class="ket">{{ rincian(r) }}</div>
@@ -175,9 +209,13 @@ const salin = async () => {
         </template>
       </template>
       <template v-if="bolehUang(orgAktif())">
-        <button v-if="struk?.houseId !== r.id" class="sekunder" :disabled="kirim" @click="siapkanStruk(r)">Struk / kirim WhatsApp</button>
+        <button v-if="struk?.houseId !== r.id" class="sekunder" :disabled="kirim" @click="(nomorBaru = '', siapkanStruk(r))">Struk / kirim WhatsApp</button>
         <div v-else class="pilihan">
-          <a class="tombol" :href="struk.wa" target="_blank" rel="noopener">Kirim ke WhatsApp</a>
+          <a v-if="nomorWA(r.phone)" class="tombol" :href="struk.wa" target="_blank" rel="noopener" @click="tandaiDikirim(r.id)">Kirim ke {{ r.phone }}</a>
+          <form v-else @submit.prevent="simpanNomor(r)">
+            <label>Nomor HP belum ada atau tidak dikenali<input v-model.trim="nomorBaru" type="tel" maxlength="20" pattern="[0-9+ \-]*" placeholder="081234567890" required /></label>
+            <button>Simpan nomor</button>
+          </form>
           <button type="button" class="sekunder" @click="unduh">Bagikan / unduh PDF</button>
           <button type="button" class="sekunder" @click="salin">Salin tautan</button>
           <p class="ket">Tautan berlaku 60 hari. Siapa pun yang memegangnya bisa melihat struk rumah ini.</p>
