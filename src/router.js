@@ -18,6 +18,7 @@ import Pengurus from './views/Pengurus.vue'
 import GabungPengurus from './views/GabungPengurus.vue'
 import Profil from './views/Profil.vue'
 import Komponen from './views/Komponen.vue'
+import Struk from './views/Struk.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -26,6 +27,7 @@ export const router = createRouter({
     { path: '/privasi', component: Privasi, meta: { publik: true } },
     { path: '/', component: Beranda },
     { path: '/setup', component: Setup },
+    { path: '/struk/:token', component: Struk, meta: { publik: true } },
     { path: '/lainnya', component: Lainnya },
     { path: '/gabung', component: GabungPengurus },
     { path: '/pengurus/:orgId', component: Pengurus },

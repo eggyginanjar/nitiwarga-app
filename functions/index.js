@@ -11,6 +11,7 @@ import { aturTutupBuku } from './cutoff.js'
 import { aturSetoran, laporSetoran, putuskanSetoran } from './setoran.js'
 import { kelolaRumah } from './house-admin.js'
 import { buatOrg } from './orgs.js'
+import { buatTautanStruk, bacaStruk } from './receipt.js'
 import { aturKomponen } from './components.js'
 import { undangPengurus, gabungPengurus, kelolaPengurus } from './members.js'
 
@@ -53,6 +54,10 @@ export const joinOrg = onCall(opsi, (req) => gabungPengurus(db, wajibLogin(req),
 export const manageMember = onCall(opsi, (req) => kelolaPengurus(db, wajibLogin(req), req.data))
 
 export const setComponents = onCall(opsi, (req) => aturKomponen(db, wajibLogin(req), req.data))
+
+export const createReceiptLink = onCall(opsi, (req) => buatTautanStruk(db, wajibLogin(req), req.data))
+// tanpa login: warga membuka struk lewat token
+export const getReceipt = onCall(opsi, (req) => bacaStruk(db, req.data))
 
 export const generateInvoices = onSchedule(
   { schedule: '0 6 1 * *', timeZone: 'Asia/Jakarta', region: 'asia-southeast2' },

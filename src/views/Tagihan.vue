@@ -5,6 +5,9 @@ import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../firebase'
 import { tautanWA } from '../lib/wa'
+import { barisStruk, pesanStruk } from '../lib/struk'
+import { bagikanPdf } from '../lib/pdf'
+import { bolehUang, muatOrg, orgAktif } from '../lib/org'
 import { saldoKas } from '../lib/kas'
 import { kasBulan } from '../../functions/funds.js'
 
@@ -58,7 +61,7 @@ async function muat() {
     memuat.value = false
   }
 }
-onMounted(muat)
+onMounted(() => Promise.all([muat(), muatOrg()]))
 
 async function jalankan(nama, data, sukses) {
   kirim.value = true
@@ -84,9 +87,28 @@ function bukaForm(r) {
 
 const catat = () => jalankan('recordPayment', { orgId, ...form }, () => 'Pembayaran tercatat.')
 
-const pengingat = (r) => tautanWA(r.phone,
-  `Yth. warga ${r.block} ${r.number}, kami mengingatkan iuran ${org.value.name} sebesar ${rupiah(r.total)} ` +
-  `(${r.kurang.map((t) => bulan(t.period)).join(', ')})${rincian(r) ? `: ${rincian(r)}` : ''}. Terima kasih.`)
+// tombol WhatsApp berupa tautan biasa agar tidak diblokir peramban, jadi struk disiapkan dulu
+const struk = ref(null)
+async function siapkanStruk(r) {
+  kirim.value = true
+  pesan.value = galat.value = ''
+  struk.value = null
+  try {
+    const { data } = await httpsCallable(functions, 'createReceiptLink')({ orgId, houseId: r.id })
+    const isi = (await httpsCallable(functions, 'getReceipt')({ token: data.token })).data
+    const url = `${location.origin}/struk/${data.token}`
+    struk.value = { houseId: r.id, url, isi, wa: tautanWA(r.phone, pesanStruk(isi, url)) }
+  } catch (e) {
+    galat.value = e.message.replace(/\s*\[\d{3}\]$/, '') || 'Gagal membuat struk.'
+  } finally {
+    kirim.value = false
+  }
+}
+const unduh = () => bagikanPdf(barisStruk(struk.value.isi), `struk-${struk.value.isi.rumah.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`)
+const salin = async () => {
+  await navigator.clipboard.writeText(struk.value.url)
+  pesan.value = 'Tautan disalin.'
+}
 </script>
 
 <template>
@@ -120,8 +142,16 @@ const pengingat = (r) => tautanWA(r.phone,
         </form>
         <template v-else>
           <button @click="bukaForm(r)">Catat bayar</button>
-          <p><a :href="pengingat(r)" target="_blank" rel="noopener">Ingatkan lewat WhatsApp</a></p>
         </template>
+      </template>
+      <template v-if="bolehUang(orgAktif())">
+        <button v-if="struk?.houseId !== r.id" class="sekunder" :disabled="kirim" @click="siapkanStruk(r)">Struk / kirim WhatsApp</button>
+        <div v-else class="pilihan">
+          <a class="tombol" :href="struk.wa" target="_blank" rel="noopener">Kirim ke WhatsApp</a>
+          <button type="button" class="sekunder" @click="unduh">Bagikan / unduh PDF</button>
+          <button type="button" class="sekunder" @click="salin">Salin tautan</button>
+          <p class="ket">Tautan berlaku 60 hari. Siapa pun yang memegangnya bisa melihat struk rumah ini.</p>
+        </div>
       </template>
     </div>
     <p v-if="!tampil.length">Tidak ada rumah di daftar ini.</p>

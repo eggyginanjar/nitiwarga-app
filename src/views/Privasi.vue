@@ -45,7 +45,7 @@ const ALAMAT = kontak['ALAMAT']
     <li>Pengurus RW hanya melihat nama RT, angka rekap, dan setoran. Nama warga dan tunggakan per rumah tidak dikirim.</li>
     <li>Pengelola aplikasi dapat mengakses data bila diperlukan untuk perawatan atau membantu pengguna.</li>
   </ul>
-  <p>Saat pengurus menekan "Ingatkan lewat WhatsApp", nomor dan isi pesan diteruskan ke WhatsApp. Laporan yang disalin atau dibagikan pengurus berada di luar kendali aplikasi.</p>
+  <p>Saat pengurus mengirim struk lewat WhatsApp, nomor dan isi pesan diteruskan ke WhatsApp. Struk dibuka lewat tautan acak yang berlaku 60 hari, berisi nomor rumah, nama warga, tagihan, dan pembayaran; siapa pun yang memegang tautan itu bisa melihatnya. Laporan yang disalin atau dibagikan pengurus berada di luar kendali aplikasi.</p>
 
   <p>Data tiap RT dan RW dipisahkan, dan tidak bisa dicari oleh umum. Data hanya dibagikan kepada penyedia infrastruktur, bila diwajibkan hukum, atau dengan persetujuan Anda.</p>
 
