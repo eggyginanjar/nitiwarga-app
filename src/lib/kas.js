@@ -24,7 +24,7 @@ export function laporanBulan(period, saldoAwalKas, rekap, pengeluaran) {
   return { awal, masuk, keluar, akhir: awal + masuk - keluar, rincian }
 }
 
-export function teksLaporan(nama, period, l, lunas, total, hariTutup = 0) {
+export function teksLaporan(nama, period, l, lunas, total, hariTutup = 0, kas = []) {
   return [
     `*Laporan Kas ${nama}*`,
     `${namaBulan(period)} (${rentang(period, hariTutup)})`,
@@ -34,6 +34,7 @@ export function teksLaporan(nama, period, l, lunas, total, hariTutup = 0) {
     `Pengeluaran: ${rupiah(l.keluar)}`,
     ...l.rincian.map((e) => `- ${e.category}${e.note ? ` (${e.note})` : ''}: ${rupiah(e.amount)}`),
     `*Saldo akhir: ${rupiah(l.akhir)}*`,
+    ...(kas.length > 1 ? ['', '*Saldo per kas*', ...kas.map((k) => `- ${k.nama}: ${rupiah(k.akhir)} (masuk ${rupiah(k.masuk)}, keluar ${rupiah(k.keluar)})`)] : []),
     '',
     `Iuran bulan ini: ${lunas} dari ${total} rumah lunas`,
   ].join('\n')

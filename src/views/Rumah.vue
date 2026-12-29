@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, updateDoc } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { readSheet } from 'read-excel-file/browser'
 import { db, functions } from '../firebase'
 import { bacaBaris } from '../lib/impor'
+import { komponenRumah } from '../../functions/funds.js'
 
 const orgId = useRoute().params.orgId
 const rumah = ref([])
@@ -15,7 +16,12 @@ const galat = ref('')
 const kirim = ref(false)
 const kosong = () => ({ block: '', number: '', residentName: '', phone: '', duesAmount: null, arrearsMonths: 0 })
 const tambah = ref(null)
-const ubah = reactive({ id: null, residentName: '', phone: '', duesAmount: 0 })
+const ubah = reactive({ id: null, residentName: '', phone: '', duesAmount: 0, bebas: [] })
+const komponen = ref([])
+const iuran = (r) => (komponen.value.length ? komponenRumah(komponen.value, r).reduce((s, k) => s + k.nominal, 0) : r.duesAmount)
+const ikut = (id, e) => {
+  ubah.bebas = e.target.checked ? ubah.bebas.filter((x) => x !== id) : [...ubah.bebas, id]
+}
 const cari = ref('')
 
 const tersaring = computed(() => rumah.value.filter((r) =>
@@ -27,6 +33,7 @@ async function muat() {
   try {
     const hasil = await getDocs(collection(db, 'orgs', orgId, 'houses'))
     rumah.value = hasil.docs.map((d) => ({ id: d.id, ...d.data() }))
+    komponen.value = (await getDoc(doc(db, 'orgs', orgId))).data().komponen ?? []
   } catch {
     galat.value = 'Daftar rumah tidak bisa dimuat.'
   }
@@ -89,7 +96,7 @@ async function simpanBaru() {
 }
 
 function bukaUbah(r) {
-  Object.assign(ubah, { id: r.id, residentName: r.residentName, phone: r.phone, duesAmount: r.duesAmount })
+  Object.assign(ubah, { id: r.id, residentName: r.residentName, phone: r.phone, duesAmount: r.duesAmount, bebas: [...(r.bebas ?? [])] })
 }
 
 const simpanRumah = (id, isi, berhasil) => jalankan(() => updateDoc(doc(db, 'orgs', orgId, 'houses', id), isi), berhasil)
@@ -144,7 +151,7 @@ async function kelola(r, action, tanya) {
     <label>Nomor<input v-model.trim="tambah.number" required maxlength="10" pattern="[A-Za-z0-9 \-]+" /></label>
     <label>Nama warga<input v-model.trim="tambah.residentName" maxlength="60" /></label>
     <label>Nomor HP<input v-model.trim="tambah.phone" type="tel" maxlength="20" pattern="[0-9+ \-]*" /></label>
-    <label>Iuran per bulan (Rp)<input v-model.number="tambah.duesAmount" type="number" min="0" step="1" placeholder="Kosongkan untuk iuran default" /></label>
+    <label v-if="!komponen.length">Iuran per bulan (Rp)<input v-model.number="tambah.duesAmount" type="number" min="0" step="1" placeholder="Kosongkan untuk iuran default" /></label>
     <label>Tunggakan (bulan)<input v-model.number="tambah.arrearsMonths" type="number" min="0" max="12" step="1" required /></label>
     <button :disabled="kirim">Simpan rumah</button>
     <button type="button" class="sekunder" @click="tambah = null">Batal</button>
@@ -154,12 +161,19 @@ async function kelola(r, action, tanya) {
   <label>Cari<input v-model="cari" type="search" placeholder="Blok, nomor, atau nama" /></label>
   <div v-for="r in urut" :key="r.id" class="kartu">
     <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}<span v-if="!r.active"> (kosong)</span>
-    <div>Iuran: Rp {{ r.duesAmount.toLocaleString('id-ID') }}</div>
+    <div>Iuran: Rp {{ iuran(r).toLocaleString('id-ID') }}</div>
     <button v-if="ubah.id !== r.id" class="sekunder" @click="bukaUbah(r)">Ubah</button>
     <form v-else @submit.prevent="simpanUbah">
       <label>Nama warga<input v-model.trim="ubah.residentName" maxlength="60" /></label>
       <label>Nomor HP<input v-model.trim="ubah.phone" type="tel" maxlength="20" pattern="[0-9+ \-]*" /></label>
-      <label>Iuran per bulan (Rp)<input v-model.number="ubah.duesAmount" type="number" min="0" step="1" required /></label>
+      <fieldset v-if="komponen.length">
+        <legend>Ikut iuran</legend>
+        <label v-for="k in komponen.filter((x) => x.aktif !== false)" :key="k.id" class="centang">
+          <input type="checkbox" :checked="!ubah.bebas.includes(k.id)" @change="ikut(k.id, $event)" />
+          {{ k.nama }} (Rp {{ k.nominal.toLocaleString('id-ID') }})
+        </label>
+      </fieldset>
+      <label v-else>Iuran per bulan (Rp)<input v-model.number="ubah.duesAmount" type="number" min="0" step="1" required /></label>
       <p>Iuran baru berlaku untuk tagihan yang dibuat sesudah ini.</p>
       <button :disabled="kirim">Simpan</button>
       <button type="button" class="sekunder" @click="ubah.id = null">Batal</button>

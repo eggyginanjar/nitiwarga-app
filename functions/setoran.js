@@ -92,7 +92,7 @@ export async function putuskanSetoran(db, uid, data) {
       const periodeRt = periodeBuku(s.date, rt.cutoffDay ?? 0, rt.closedUntil ?? '')
       const periodeRw = periodeBuku(s.date, rw.cutoffDay ?? 0, rw.closedUntil ?? '')
       tx.create(keluaran, {
-        date: s.date, period: periodeRt, category: 'Setoran RW', amount: s.amount, note: `Iuran ${s.forPeriod}`, source: 'setoran',
+        date: s.date, period: periodeRt, category: 'Setoran RW', amount: s.amount, ...(rt.kasSetoran && rt.kasSetoran !== 'umum' ? { fund: rt.kasSetoran } : {}), note: `Iuran ${s.forPeriod}`, source: 'setoran',
       })
       tx.set(rwRef.collection('summaries').doc(periodeRw), { income: FieldValue.increment(s.amount) }, { merge: true })
       tx.update(rwDoc, { status: 'confirmed', period: periodeRw })

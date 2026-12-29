@@ -17,6 +17,7 @@ import Lainnya from './views/Lainnya.vue'
 import Pengurus from './views/Pengurus.vue'
 import GabungPengurus from './views/GabungPengurus.vue'
 import Profil from './views/Profil.vue'
+import Komponen from './views/Komponen.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -30,6 +31,7 @@ export const router = createRouter({
     { path: '/pengurus/:orgId', component: Pengurus },
     { path: '/profil/:orgId', component: Profil },
     { path: '/rt/:orgId/rumah', component: Rumah },
+    { path: '/rt/:orgId/komponen', component: Komponen },
     { path: '/rt/:orgId/tagihan', component: Tagihan },
     { path: '/rt/:orgId/pengeluaran', component: Pengeluaran },
     { path: '/rt/:orgId/laporan', component: Laporan },

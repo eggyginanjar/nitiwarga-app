@@ -6,6 +6,7 @@ import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../firebase'
 import { tautanWA } from '../lib/wa'
 import { saldoKas } from '../lib/kas'
+import { kasBulan } from '../../functions/funds.js'
 
 const orgId = useRoute().params.orgId
 const org = ref(null)
@@ -31,6 +32,18 @@ const baris = computed(() => rumah.value.map((r) => {
 
 const tampil = computed(() => baris.value.filter((r) => (filter.value === 'belum' ? r.total > 0 : r.total === 0)))
 const saldo = computed(() => saldoKas(org.value?.openingBalance ?? 0, rekap.value, pengeluaran.value))
+const kas = computed(() => (org.value?.komponen?.length ? kasBulan(org.value, rekap.value, pengeluaran.value) : []))
+// sisa tagihan per komponen dari semua bulan yang belum lunas
+function rincian(r) {
+  const hasil = {}
+  for (const t of r.kurang) {
+    for (const i of t.items ?? []) {
+      const sisa = i.amount - (t.paidItems?.[i.id] ?? 0)
+      if (sisa > 0) hasil[i.nama] = (hasil[i.nama] ?? 0) + sisa
+    }
+  }
+  return Object.entries(hasil).map(([nama, n]) => `${nama} ${rupiah(n)}`).join(', ')
+}
 const jumlahBelum = computed(() => baris.value.filter((r) => r.total > 0).length)
 
 async function muat() {
@@ -63,7 +76,7 @@ async function jalankan(nama, data, sukses) {
 }
 
 const buat = () => jalankan('createInvoices', { orgId },
-  (d) => (d.dibuat ? `${d.dibuat} tagihan ${bulan(d.period)} dibuat.` : `Tagihan ${bulan(d.period)} sudah lengkap.`))
+  (d) => (d.diperbarui ? `${d.dibuat} tagihan dibuat, ${d.diperbarui} diperbarui.` : d.dibuat ? `${d.dibuat} tagihan ${bulan(d.period)} dibuat.` : `Tagihan ${bulan(d.period)} sudah lengkap.`))
 
 function bukaForm(r) {
   Object.assign(form, { houseId: r.id, paymentId: crypto.randomUUID(), amount: r.total, method: 'cash' })
@@ -73,7 +86,7 @@ const catat = () => jalankan('recordPayment', { orgId, ...form }, () => 'Pembaya
 
 const pengingat = (r) => tautanWA(r.phone,
   `Yth. warga ${r.block} ${r.number}, kami mengingatkan iuran ${org.value.name} sebesar ${rupiah(r.total)} ` +
-  `(${r.kurang.map((t) => bulan(t.period)).join(', ')}). Terima kasih.`)
+  `(${r.kurang.map((t) => bulan(t.period)).join(', ')})${rincian(r) ? `: ${rincian(r)}` : ''}. Terima kasih.`)
 </script>
 
 <template>
@@ -82,6 +95,7 @@ const pengingat = (r) => tautanWA(r.phone,
   <template v-else>
     <div class="kartu">
       Saldo kas <h2>{{ rupiah(saldo) }}</h2>
+      <div v-for="k in kas" :key="k.id" class="rinci"><span>{{ k.nama }}</span><b>{{ rupiah(k.akhir) }}</b></div>
       {{ baris.length - jumlahBelum }} lunas · {{ jumlahBelum }} belum
     </div>
     <button :disabled="kirim" @click="buat">Buat tagihan bulan ini</button>
@@ -95,6 +109,7 @@ const pengingat = (r) => tautanWA(r.phone,
       <strong>{{ r.block }} {{ r.number }}</strong> {{ r.residentName }}<span v-if="!r.active"> (kosong)</span>
       <template v-if="r.total > 0">
         <div>{{ rupiah(r.total) }} · {{ r.kurang.map((t) => bulan(t.period)).join(', ') }}</div>
+        <div v-if="rincian(r)" class="ket">{{ rincian(r) }}</div>
         <form v-if="form.houseId === r.id" @submit.prevent="catat">
           <label>Nominal (Rp)<input v-model.number="form.amount" type="number" min="1" :max="r.total" step="1" required /></label>
           <label>Cara bayar

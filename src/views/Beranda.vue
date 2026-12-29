@@ -8,6 +8,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { db } from '../firebase'
 import { ringkasanRumah, rupiah, saldoKas } from '../lib/kas'
+import { kasBulan } from '../../functions/funds.js'
 import { bolehUang, muatOrg, negara, orgAktif } from '../lib/org'
 
 const router = useRouter()
@@ -25,7 +26,7 @@ async function muatRingkasan(o) {
   const sub = (nama) => collection(db, 'orgs', o.id, nama)
   try {
     const [rekap, keluar] = await Promise.all([isi(sub('summaries')), isi(sub('expenses'))])
-    const hasil = { saldo: saldoKas(o.openingBalance, rekap, keluar) }
+    const hasil = { saldo: saldoKas(o.openingBalance, rekap, keluar), kas: o.komponen?.length ? kasBulan(o, rekap, keluar) : [] }
     if (o.type === 'rt') {
       const [rumah, terbuka] = await Promise.all([
         isi(sub('houses')),
@@ -92,6 +93,10 @@ function semuaAksi(o) {
       </template>
       <div v-else-if="data && org.type === 'rw'">{{ data.jumlahRt }} RT bergabung</div>
     </section>
+
+    <div v-if="data?.kas.length" class="kartu">
+      <div v-for="k in data.kas" :key="k.id" class="rinci"><span>{{ k.nama }}</span><b>{{ rupiah(k.akhir) }}</b></div>
+    </div>
 
     <button v-if="data?.jumlahRumah === 0" @click="router.push(`/rt/${org.id}/rumah`)">
       <PlusIcon class="ikon" /> Mulai: tambah daftar rumah

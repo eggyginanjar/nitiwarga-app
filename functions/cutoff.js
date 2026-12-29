@@ -18,12 +18,19 @@ export async function terapkanTutupBuku(db, orgId, hariTutup) {
       if (period !== e.period) tx.update(orgRef.collection('expenses').doc(e.id), { period })
     }
     const masuk = new Map(rekap.filter((r) => r.id > closed).map((r) => [r.id, 0]))
+    const perKas = new Map()
+    const kunci = new Set(rekap.flatMap((r) => Object.keys(r.incomeBy ?? {})))
     for (const p of bayaran) {
       if (p.status !== 'approved' || p.period <= closed) continue
       const tanggal = p.date ?? (p.createdAt?.toDate ? tanggalWIB(p.createdAt.toDate()) : null)
       const period = tanggal ? periodeBuku(tanggal, hariTutup, closed) : p.period
       if (period !== p.period) tx.update(orgRef.collection('payments').doc(p.id), { period })
       masuk.set(period, (masuk.get(period) ?? 0) + p.amount)
+      for (const [k, v] of Object.entries(p.split ?? {})) {
+        kunci.add(k)
+        const isi = perKas.get(period) ?? {}
+        perKas.set(period, { ...isi, [k]: (isi[k] ?? 0) + v })
+      }
     }
     // pemasukan RW dari setoran RT
     for (const s of setoran) {
@@ -32,7 +39,10 @@ export async function terapkanTutupBuku(db, orgId, hariTutup) {
       if (period !== s.period) tx.update(orgRef.collection('contributions').doc(s.id), { period })
       masuk.set(period, (masuk.get(period) ?? 0) + s.amount)
     }
-    for (const [period, income] of masuk) tx.set(orgRef.collection('summaries').doc(period), { income }, { merge: true })
+    for (const [period, income] of masuk) {
+      const incomeBy = Object.fromEntries([...kunci].map((k) => [k, perKas.get(period)?.[k] ?? 0]))
+      tx.set(orgRef.collection('summaries').doc(period), { income, ...(kunci.size ? { incomeBy } : {}) }, { merge: true })
+    }
   })
 }
 

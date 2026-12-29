@@ -58,3 +58,9 @@ button.sekunder:hover { background: var(--muda); }
 .pemberitahuan span { flex: 1; }
 .catatan { margin: 0 0 .75rem; padding: .5rem .75rem; font-size: .8125rem; font-weight: 600; color: var(--utama-tua); background: var(--muda); border-radius: .75rem; }
 .ket { font-size: .875rem; color: var(--redup); }
+.rinci { display: flex; justify-content: space-between; gap: .75rem; padding: .3rem 0; font-variant-numeric: tabular-nums; }
+.rinci small { display: block; color: var(--redup); }
+.rinci b { white-space: nowrap; }
+fieldset { border: 1px solid var(--garis); border-radius: .75rem; margin: .75rem 0; }
+.centang { display: flex; align-items: center; gap: .6rem; font-weight: 500; }
+.centang input { width: 1.25rem; min-height: 1.25rem; margin: 0; }

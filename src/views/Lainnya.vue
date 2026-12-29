@@ -3,11 +3,11 @@ import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { signOut } from 'firebase/auth'
 import {
-  ArrowLeftStartOnRectangleIcon, ArrowsRightLeftIcon, BuildingOffice2Icon, CalendarDaysIcon, ChevronRightIcon, KeyIcon, UserGroupIcon,
+  ArrowLeftStartOnRectangleIcon, ArrowsRightLeftIcon, BuildingOffice2Icon, CalendarDaysIcon, ChevronRightIcon, KeyIcon, Squares2X2Icon, UserGroupIcon,
   HomeModernIcon, LinkIcon, PlusCircleIcon, ShieldCheckIcon,
 } from '@heroicons/vue/24/outline'
 import { auth } from '../firebase'
-import { kosongkanOrg, muatOrg, NAMA_PERAN, orgAktif } from '../lib/org'
+import { bolehUang, kosongkanOrg, muatOrg, NAMA_PERAN, orgAktif } from '../lib/org'
 
 const router = useRouter()
 const org = computed(orgAktif)
@@ -23,6 +23,7 @@ const daftar = computed(() => {
   }
   if (o?.type === 'rt') {
     hasil.push({ nama: 'Daftar rumah', ket: 'Warga, iuran, dan rumah kosong', ke: `/rt/${o.id}/rumah`, ikon: HomeModernIcon })
+    if (bolehUang(o)) hasil.push({ nama: 'Komponen iuran', ket: 'Keamanan, sampah, kematian, dan lainnya', ke: `/rt/${o.id}/komponen`, ikon: Squares2X2Icon })
     if (o.parentRwId) hasil.push({ nama: 'Setoran ke RW', ket: o.parentRwName, ke: `/rt/${o.id}/setoran`, ikon: ArrowsRightLeftIcon })
     if (pemilik) hasil.push({ nama: 'Hubungan RW', ket: o.parentRwId ? 'Sudah terhubung' : 'Gabung dengan kode undangan', ke: `/rt/${o.id}/rw`, ikon: LinkIcon })
   }

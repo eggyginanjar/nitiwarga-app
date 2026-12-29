@@ -2,11 +2,17 @@ import { cekPeran, UANG } from './roles.js'
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 import { periodeBuku, tanggalWIB } from './period.js'
+import { bagiKeKomponen, komponenRumah } from './funds.js'
 
 const sah = (v) => typeof v === 'string' && /^[^/]{1,60}$/.test(v)
 
 export function periodeWIB(sekarang = new Date()) {
   return new Date(sekarang.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7)
+}
+
+const perKas = (split, arah) => {
+  const isi = Object.entries(split ?? {}).map(([k, v]) => [k, FieldValue.increment(arah * v)])
+  return isi.length ? { incomeBy: Object.fromEntries(isi) } : {}
 }
 
 // Membayar tagihan tertua lebih dulu
@@ -27,6 +33,8 @@ async function cekAnggota(tx, orgRef, uid) {
   cekPeran(await tx.get(orgRef.collection('members').doc(uid)), UANG)
 }
 
+const tanda = (items) => (items ?? []).map((i) => `${i.id}:${i.nama}:${i.amount}`).join('|')
+
 // uid null berarti dijalankan oleh jadwal server
 export async function buatTagihan(db, uid, orgId, sekarang = new Date()) {
   if (!sah(orgId)) throw new HttpsError('invalid-argument', 'RT tidak valid.')
@@ -38,17 +46,30 @@ export async function buatTagihan(db, uid, orgId, sekarang = new Date()) {
     if (org?.type !== 'rt') throw new HttpsError('failed-precondition', 'Tagihan hanya untuk RT.')
     const rumah = await tx.get(orgRef.collection('houses'))
     const ada = await tx.get(orgRef.collection('invoices').where('period', '==', period))
-    const sudah = new Set(ada.docs.map((d) => d.data().houseId))
+    const sudah = new Map(ada.docs.map((d) => [d.data().houseId, { id: d.id, ...d.data() }]))
+    const pakaiKomponen = (org.komponen ?? []).length > 0
     let dibuat = 0
+    let diperbarui = 0
     for (const d of rumah.docs) {
       const r = d.data()
-      if (!r.active || !(r.duesAmount > 0) || sudah.has(d.id)) continue
-      tx.create(orgRef.collection('invoices').doc(`${d.id}_${period}`), {
-        houseId: d.id, period, amount: r.duesAmount, paidAmount: 0, status: 'unpaid',
-      })
-      dibuat++
+      if (!r.active) continue
+      const items = komponenRumah(org.komponen, r).map((k) => ({ id: k.id, nama: k.nama, amount: k.nominal }))
+      const amount = pakaiKomponen ? items.reduce((s, i) => s + i.amount, 0) : r.duesAmount
+      if (!(amount > 0)) continue
+      const isi = { amount, ...(pakaiKomponen ? { items } : {}) }
+      const lama = sudah.get(d.id)
+      if (!lama) {
+        tx.create(orgRef.collection('invoices').doc(`${d.id}_${period}`), {
+          houseId: d.id, period, ...isi, paidAmount: 0, status: 'unpaid',
+        })
+        dibuat++
+      } else if (pakaiKomponen && lama.paidAmount === 0 && tanda(lama.items) !== tanda(items)) {
+        // tagihan yang belum dibayar mengikuti komponen terbaru
+        tx.update(orgRef.collection('invoices').doc(lama.id), isi)
+        diperbarui++
+      }
     }
-    return { period, dibuat }
+    return { period, dibuat, diperbarui }
   })
 }
 
@@ -76,17 +97,23 @@ export async function catatPembayaran(db, uid, data, sekarang = new Date()) {
     const { hasil, sisa } = alokasikan(snap.docs.map((d) => ({ id: d.id, ...d.data() })), amount)
     if (sisa > 0) throw new HttpsError('failed-precondition', 'Nominal melebihi total tagihan.')
 
+    const split = {}
+    const alokasi = []
     for (const a of hasil) {
+      const bagian = bagiKeKomponen(snap.docs.find((d) => d.id === a.invoiceId).data(), a.amount)
+      for (const [k, v] of Object.entries(bagian.split)) split[k] = (split[k] ?? 0) + v
       tx.update(orgRef.collection('invoices').doc(a.invoiceId), {
-        paidAmount: a.paidAmount, status: a.lunas ? 'paid' : 'partial',
+        paidAmount: a.paidAmount, status: a.lunas ? 'paid' : 'partial', paidItems: bagian.paidItems,
       })
+      alokasi.push({ invoiceId: a.invoiceId, period: a.period, amount: a.amount, split: bagian.split })
     }
     tx.create(bayarRef, {
       houseId, amount, method, date, period, status: 'approved', reviewedBy: uid,
-      allocations: hasil.map(({ invoiceId, period, amount }) => ({ invoiceId, period, amount })),
+      allocations: alokasi,
+      split,
       createdAt: FieldValue.serverTimestamp(),
     })
-    tx.set(rekapRef, { income: FieldValue.increment(amount) }, { merge: true })
+    tx.set(rekapRef, { income: FieldValue.increment(amount), ...perKas(split, 1) }, { merge: true })
     tx.create(orgRef.collection('auditLogs').doc(), {
       actor: uid, action: 'recordPayment', target: `${houseId} ${amount}`, createdAt: FieldValue.serverTimestamp(),
     })
@@ -118,10 +145,12 @@ export async function batalkanPembayaran(db, uid, data) {
     }
     for (const { ref, a, t } of tagihan) {
       const paidAmount = Math.max(0, t.paidAmount - a.amount)
-      tx.update(ref, { paidAmount, status: paidAmount === 0 ? 'unpaid' : paidAmount < t.amount ? 'partial' : 'paid' })
+      const paidItems = { ...(t.paidItems ?? {}) }
+      for (const [k, v] of Object.entries(a.split ?? {})) paidItems[k] = Math.max(0, (paidItems[k] ?? 0) - v)
+      tx.update(ref, { paidAmount, paidItems, status: paidAmount === 0 ? 'unpaid' : paidAmount < t.amount ? 'partial' : 'paid' })
     }
     tx.update(bayarRef, { status: 'cancelled', cancelledBy: uid })
-    tx.set(rekapRef, { income: FieldValue.increment(-p.amount) }, { merge: true })
+    tx.set(rekapRef, { income: FieldValue.increment(-p.amount), ...perKas(p.split, -1) }, { merge: true })
     tx.create(orgRef.collection('auditLogs').doc(), {
       actor: uid, action: 'cancelPayment', target: `${p.houseId} ${p.amount}`, createdAt: FieldValue.serverTimestamp(),
     })

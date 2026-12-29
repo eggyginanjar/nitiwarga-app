@@ -6,6 +6,7 @@ import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../firebase'
 import { hariIni, laporanBulan, namaBulan, rentang, rupiah, teksLaporan } from '../lib/kas'
 import { buatGambar } from '../lib/gambar'
+import { kasBulan } from '../../functions/funds.js'
 import { periodeBuku } from '../../functions/period.js'
 
 const orgId = useRoute().params.orgId
@@ -16,6 +17,8 @@ const galat = ref('')
 const kirim = ref(false)
 
 const laporan = computed(() => laporanBulan(period.value, data.value.org.openingBalance, data.value.summaries, data.value.expenses))
+const kas = computed(() => (data.value.org.komponen?.length
+  ? kasBulan(data.value.org, data.value.summaries, data.value.expenses, period.value) : []))
 const ditutup = computed(() => period.value <= (data.value.org.closedUntil ?? ''))
 const tagihan = computed(() => data.value.invoices.filter((t) => t.period === period.value))
 // bulan yang sudah ditutup memakai angka saat ditutup
@@ -23,7 +26,7 @@ const snapshot = computed(() => data.value.summaries.find((r) => r.id === period
 const hariTutup = computed(() => snapshot.value?.cutoffDay ?? data.value.org.cutoffDay ?? 0)
 const lunas = computed(() => snapshot.value?.paidCount ?? tagihan.value.filter((t) => t.status === 'paid').length)
 const total = computed(() => snapshot.value ? snapshot.value.paidCount + snapshot.value.unpaidCount : tagihan.value.length)
-const teks = computed(() => teksLaporan(data.value.org.name, period.value, laporan.value, lunas.value, total.value, hariTutup.value))
+const teks = computed(() => teksLaporan(data.value.org.name, period.value, laporan.value, lunas.value, total.value, hariTutup.value, kas.value))
 const rumah = (id) => {
   const r = data.value.houses.find((h) => h.id === id)
   return r ? `${r.block} ${r.number}` : id
@@ -112,6 +115,13 @@ async function batalkan(p) {
         <h2>Saldo akhir: {{ rupiah(laporan.akhir) }}</h2>
         <div>{{ lunas }} dari {{ total }} rumah lunas</div>
         <div v-if="ditutup"><strong>Sudah ditutup</strong></div>
+      </div>
+      <div v-if="kas.length" class="kartu">
+        <strong>Saldo per kas</strong>
+        <div v-for="k in kas" :key="k.id" class="rinci">
+          <span>{{ k.nama }}<small>masuk {{ rupiah(k.masuk) }} · keluar {{ rupiah(k.keluar) }}</small></span>
+          <b>{{ rupiah(k.akhir) }}</b>
+        </div>
       </div>
       <button @click="salin">Salin teks untuk WhatsApp</button>
       <button class="sekunder" @click="bagikan">Bagikan / unduh gambar</button>

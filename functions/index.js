@@ -11,6 +11,7 @@ import { aturTutupBuku } from './cutoff.js'
 import { aturSetoran, laporSetoran, putuskanSetoran } from './setoran.js'
 import { kelolaRumah } from './house-admin.js'
 import { buatOrg } from './orgs.js'
+import { aturKomponen } from './components.js'
 import { undangPengurus, gabungPengurus, kelolaPengurus } from './members.js'
 
 initializeApp()
@@ -50,6 +51,8 @@ export const manageHouse = onCall(opsi, (req) => kelolaRumah(db, wajibLogin(req)
 export const inviteMember = onCall(opsi, (req) => undangPengurus(db, wajibLogin(req), req.auth.token, req.data))
 export const joinOrg = onCall(opsi, (req) => gabungPengurus(db, wajibLogin(req), req.auth.token, req.data))
 export const manageMember = onCall(opsi, (req) => kelolaPengurus(db, wajibLogin(req), req.data))
+
+export const setComponents = onCall(opsi, (req) => aturKomponen(db, wajibLogin(req), req.data))
 
 export const generateInvoices = onSchedule(
   { schedule: '0 6 1 * *', timeZone: 'Asia/Jakarta', region: 'asia-southeast2' },
