@@ -59,6 +59,14 @@ describe('hal yang hanya boleh dilakukan server', () => {
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'orgs/rt1/members/tono'), { uid: 'tono', role: 'ketua' }))
     await assertFails(updateDoc(doc(sebagai('tono'), 'orgs/rt1/houses/h1'), { duesAmount: 1 }))
   })
+  it('ketua tidak bisa membaca bukti transfer', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'orgs/rt1/members/tono'), { uid: 'tono', role: 'ketua' })
+      await setDoc(doc(c.firestore(), 'orgs/rt1/proofs/h1'), { status: 'pending' })
+    })
+    await assertFails(getDoc(doc(sebagai('tono'), 'orgs/rt1/proofs/h1')))
+    await assertSucceeds(getDoc(doc(sebagai('budi'), 'orgs/rt1/proofs/h1')))
+  })
   it('tidak bisa menambah anggota', () => assertFails(setDoc(doc(sebagai('budi'), 'orgs/rt1/members/x'), { uid: 'x', role: 'owner' })))
   it('boleh mengubah nama warga', () => assertSucceeds(updateDoc(doc(sebagai('budi'), 'orgs/rt1/houses/h1'), { residentName: 'B' })))
 })

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../firebase'
 import { tautanWA } from '../lib/wa'
@@ -61,7 +61,30 @@ async function muat() {
     memuat.value = false
   }
 }
-onMounted(() => Promise.all([muat(), muatOrg()]))
+const bukti = ref([])
+async function muatBukti() {
+  if (!bolehUang(orgAktif())) return
+  const q = query(collection(db, 'orgs', orgId, 'proofs'), where('status', '==', 'pending'))
+  bukti.value = (await getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }))
+}
+onMounted(async () => {
+  await Promise.all([muat(), muatOrg()])
+  await muatBukti().catch(() => { galat.value = 'Bukti transfer tidak bisa dimuat.' })
+})
+const namaRumah = (id) => {
+  const r = rumah.value.find((x) => x.id === id)
+  return r ? `${r.block} ${r.number} ${r.residentName}` : id
+}
+async function periksa(b, action) {
+  let reason = ''
+  if (action === 'reject') {
+    reason = prompt('Alasan ditolak (terlihat oleh warga):', '')
+    if (reason === null) return
+  } else if (!confirm(`Sudah cek uang ${rupiah(b.amount)} masuk ke rekening? Akan dicatat sebagai pembayaran.`)) return
+  await jalankan('reviewProof', { orgId, houseId: b.id, action, reason: reason.slice(0, 120) },
+    () => (action === 'approve' ? 'Pembayaran tercatat.' : 'Bukti ditolak.'))
+  await muatBukti()
+}
 
 async function jalankan(nama, data, sukses) {
   kirim.value = true
@@ -123,6 +146,13 @@ const salin = async () => {
     <button :disabled="kirim" @click="buat">Buat tagihan bulan ini</button>
     <p v-if="pesan">{{ pesan }}</p>
     <p v-if="galat" class="galat">{{ galat }}</p>
+    <div v-for="b in bukti" :key="b.id" class="kartu menunggu">
+      <strong>Bukti transfer: {{ namaRumah(b.id) }}</strong>
+      <div>{{ rupiah(b.amount) }} · transfer {{ b.date }}</div>
+      <img :src="b.image" alt="Bukti transfer" class="bukti" />
+      <button :disabled="kirim" @click="periksa(b, 'approve')">Terima</button>
+      <button class="sekunder" :disabled="kirim" @click="periksa(b, 'reject')">Tolak</button>
+    </div>
     <label>Tampilkan
       <select v-model="filter"><option value="belum">Belum lunas</option><option value="lunas">Tidak ada tunggakan</option></select>
     </label>

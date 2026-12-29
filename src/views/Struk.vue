@@ -1,24 +1,57 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { httpsCallable } from 'firebase/functions'
 import { ArrowDownTrayIcon } from '@heroicons/vue/24/outline'
 import { functions } from '../firebase'
-import { namaBulan, rupiah } from '../lib/kas'
+import { hariIni, namaBulan, rupiah } from '../lib/kas'
 import { barisStruk, caraBayar, tanggal } from '../lib/struk'
 import { bagikanPdf } from '../lib/pdf'
+import { kecilkanFoto } from '../lib/foto'
 
 const token = useRoute().params.token
 const s = ref(null)
 const galat = ref('')
 
-onMounted(async () => {
+const bersih = (e) => e.message.replace(/\s*\[\d{3}\]$/, '')
+const form = reactive({ amount: 0, date: hariIni(), image: '' })
+const kirim = ref(false)
+const salah = ref('')
+
+async function muat() {
+  s.value = (await httpsCallable(functions, 'getReceipt')({ token })).data
+  form.amount = s.value.total
+}
+onMounted(() => muat().catch((e) => { galat.value = bersih(e) || 'Struk tidak bisa dimuat.' }))
+
+async function pilihFoto(e) {
+  salah.value = form.image = ''
+  const file = e.target.files[0]
+  if (!file) return
   try {
-    s.value = (await httpsCallable(functions, 'getReceipt')({ token })).data
-  } catch (e) {
-    galat.value = e.message.replace(/\s*\[\d{3}\]$/, '') || 'Struk tidak bisa dimuat.'
+    form.image = await kecilkanFoto(file)
+  } catch {
+    salah.value = 'Foto tidak bisa dibaca. Coba tangkapan layar (screenshot) buktinya.'
   }
-})
+}
+
+async function kirimBukti() {
+  if (!form.image) {
+    salah.value = 'Pilih foto bukti dulu.'
+    return
+  }
+  kirim.value = true
+  salah.value = ''
+  try {
+    await httpsCallable(functions, 'sendProof')({ token, ...form })
+    form.image = ''
+    await muat()
+  } catch (e) {
+    salah.value = bersih(e) || 'Gagal mengirim.'
+  } finally {
+    kirim.value = false
+  }
+}
 const unduh = () => bagikanPdf(barisStruk(s.value), `struk-${s.value.rumah.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`)
 </script>
 
@@ -38,6 +71,29 @@ const unduh = () => bagikanPdf(barisStruk(s.value), `struk-${s.value.rumah.repla
       </template>
       <div v-if="s.total" class="rinci total"><span>Total</span><b>{{ rupiah(s.total) }}</b></div>
     </div>
+
+    <div v-if="s.infoBayar && s.total" class="kartu">
+      <strong>Cara membayar</strong>
+      <div class="baris-teks">{{ s.infoBayar }}</div>
+    </div>
+
+    <div v-if="s.bukti?.status === 'pending'" class="kartu">
+      <strong>Bukti {{ rupiah(s.bukti.amount) }} sedang diperiksa</strong>
+      <div class="ket">Buka tautan ini lagi nanti untuk melihat hasilnya.</div>
+    </div>
+    <template v-else>
+      <p v-if="s.bukti?.status === 'rejected'" class="galat">Bukti {{ rupiah(s.bukti.amount) }} ditolak{{ s.bukti.reason ? `: ${s.bukti.reason}` : '.' }}</p>
+      <form v-if="s.total" class="kartu" @submit.prevent="kirimBukti">
+        <strong>Sudah transfer? Kirim buktinya</strong>
+        <label>Nominal (Rp)<input v-model.number="form.amount" type="number" min="1" :max="s.total" step="1" required /></label>
+        <label>Tanggal transfer<input v-model="form.date" type="date" :max="hariIni()" required /></label>
+        <label>Foto bukti<input type="file" accept="image/*" @change="pilihFoto" /></label>
+        <img v-if="form.image" :src="form.image" alt="Pratinjau bukti" class="bukti" />
+        <p v-if="salah" class="galat">{{ salah }}</p>
+        <button :disabled="kirim">{{ kirim ? 'Mengirim…' : 'Kirim bukti' }}</button>
+        <p class="ket">Foto hanya dilihat pengurus keuangan RT dan dihapus setelah diperiksa.</p>
+      </form>
+    </template>
 
     <div v-if="s.pembayaran.length" class="kartu">
       <strong>Pembayaran terakhir</strong>

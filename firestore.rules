@@ -26,7 +26,9 @@ service cloud.firestore {
       allow get: if isMember(orgId);
       // plan, saldo, dan parentRwId hanya boleh diubah server
       allow update: if isMember(orgId) && role(orgId) == 'owner'
-        && changed().hasOnly(['name', 'alamat', 'dueDay', 'defaultDues'])
+        && changed().hasOnly(['name', 'alamat', 'infoBayar', 'dueDay', 'defaultDues'])
+        && request.resource.data.get('infoBayar', '') is string
+        && request.resource.data.get('infoBayar', '').size() <= 200
         && request.resource.data.get('alamat', '') is string
         && request.resource.data.get('alamat', '').size() <= 200
         && request.resource.data.name is string
@@ -59,6 +61,8 @@ service cloud.firestore {
 
       match /invoices/{id}  { allow read: if isMember(orgId); }
       match /payments/{id}  { allow read: if isMember(orgId); }
+      // bukti transfer warga hanya untuk yang mengurus uang; ditulis server
+      match /proofs/{id}    { allow read: if isMember(orgId) && role(orgId) in ['owner', 'bendahara']; }
       match /summaries/{id} { allow read: if isMember(orgId); }
       match /auditLogs/{id} { allow read: if isMember(orgId); }
       match /setoran/{id}   { allow read: if isMember(orgId); }

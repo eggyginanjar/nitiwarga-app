@@ -33,6 +33,7 @@ async function muatRingkasan(o) {
         isi(query(sub('invoices'), where('status', 'in', ['unpaid', 'partial']))),
       ])
       Object.assign(hasil, { jumlahRumah: rumah.length, ...ringkasanRumah(rumah, terbuka) })
+      if (bolehUang(o)) hasil.bukti = (await isi(query(sub('proofs'), where('status', '==', 'pending')))).length
     } else {
       hasil.menunggu = (await isi(query(sub('contributions'), where('status', '==', 'pending')))).length
       hasil.jumlahRt = (await isi(sub('rts'))).filter((r) => r.status === 'active').length
@@ -105,6 +106,12 @@ function semuaAksi(o) {
     <RouterLink v-if="data?.menunggu" :to="`/rw/${org.id}/setoran`" class="pemberitahuan">
       <ClockIcon class="ikon" />
       <span>{{ data.menunggu }} setoran menunggu konfirmasi</span>
+      <ArrowRightIcon class="ikon" />
+    </RouterLink>
+
+    <RouterLink v-if="data?.bukti" :to="`/rt/${org.id}/tagihan`" class="pemberitahuan">
+      <ClockIcon class="ikon" />
+      <span>{{ data.bukti }} bukti transfer perlu diperiksa</span>
       <ArrowRightIcon class="ikon" />
     </RouterLink>
 

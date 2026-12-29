@@ -33,6 +33,7 @@ export async function kelolaRumah(db, uid, data) {
       }
       const tagihan = await tx.get(orgRef.collection('invoices').where('houseId', '==', houseId))
       for (const t of tagihan.docs) tx.delete(orgRef.collection('invoices').doc(t.id))
+      tx.delete(orgRef.collection('proofs').doc(houseId))
       tx.delete(rumahRef)
     } else {
       tx.update(rumahRef, { active: action === 'activate' })

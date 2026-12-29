@@ -55,6 +55,7 @@ export function susunStruk(org, rumah, tagihan, pembayaran) {
   return {
     nama: org.name,
     alamat: org.alamat ?? '',
+    infoBayar: org.infoBayar ?? '',
     rumah: `${rumah.block ?? ''} ${rumah.number}`.trim(),
     warga: rumah.residentName ?? '',
     tagihan: belum,
@@ -63,17 +64,26 @@ export function susunStruk(org, rumah, tagihan, pembayaran) {
   }
 }
 
-// Dipanggil tanpa login: token acak yang panjang adalah kuncinya
-export async function bacaStruk(db, data, sekarang = new Date()) {
-  const token = data?.token
+// Memeriksa token; mengembalikan rumah yang dibukanya
+export async function bukaToken(db, token, sekarang = new Date()) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(token)) tidakBerlaku()
   const t = (await db.collection('linkTokens').doc(token).get()).data()
   if (!t?.houseId || t.expiresAt.toMillis() < sekarang.getTime()) tidakBerlaku()
   const orgRef = db.collection('orgs').doc(t.orgId)
   const rumah = (await orgRef.collection('houses').doc(t.houseId).get()).data()
   if (!rumah || penghuni(rumah) !== t.penghuni) tidakBerlaku()
+  return { orgId: t.orgId, houseId: t.houseId, rumah }
+}
+
+// Dipanggil tanpa login: token acak yang panjang adalah kuncinya
+export async function bacaStruk(db, data, sekarang = new Date()) {
+  const t = await bukaToken(db, data?.token, sekarang)
+  const { rumah } = t
+  const orgRef = db.collection('orgs').doc(t.orgId)
   const org = (await orgRef.get()).data()
   const ambil = async (nama) => (await orgRef.collection(nama).where('houseId', '==', t.houseId).get()).docs.map((d) => d.data())
   const [tagihan, pembayaran] = await Promise.all([ambil('invoices'), ambil('payments')])
-  return { ...susunStruk(org, rumah, tagihan, pembayaran), tanggal: tanggalWIB(sekarang) }
+  const b = (await orgRef.collection('proofs').doc(t.houseId).get()).data()
+  const bukti = b ? { status: b.status, amount: b.amount, date: b.date, reason: b.reason ?? '' } : null
+  return { ...susunStruk(org, rumah, tagihan, pembayaran), tanggal: tanggalWIB(sekarang), bukti }
 }

@@ -21,6 +21,7 @@ const ALAMAT = kontak['ALAMAT']
     <li>Pengurus: nama, alamat email, dan foto profil dari akun Google yang dipakai masuk.</li>
     <li>Rumah: blok, nomor, nama warga, nomor HP, dan nominal iuran.</li>
     <li>Keuangan: tagihan, pembayaran, pengeluaran, setoran, dan laporan bulanan.</li>
+    <li>Bukti transfer yang dikirim warga: foto, nominal, dan tanggal. Foto dihapus setelah diperiksa pengurus; foto yang belum diperiksa tersimpan sampai diperiksa.</li>
     <li>Catatan aktivitas: tindakan penting pengurus beserta waktunya.</li>
   </ul>
   <p>Kami tidak meminta NIK, nomor KK, atau data rekening warga. Jangan menuliskannya di kolom nama atau keterangan.</p>
