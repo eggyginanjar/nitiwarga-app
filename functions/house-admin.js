@@ -32,7 +32,9 @@ export async function kelolaRumah(db, uid, data) {
         throw new HttpsError('failed-precondition', 'Rumah ini punya riwayat pembayaran. Tandai kosong saja.')
       }
       const tagihan = await tx.get(orgRef.collection('invoices').where('houseId', '==', houseId))
+      const laporan = await tx.get(orgRef.collection('reports').where('houseId', '==', houseId))
       for (const t of tagihan.docs) tx.delete(orgRef.collection('invoices').doc(t.id))
+      for (const l of laporan.docs) tx.delete(orgRef.collection('reports').doc(l.id))
       tx.delete(orgRef.collection('proofs').doc(houseId))
       tx.delete(rumahRef)
     } else {

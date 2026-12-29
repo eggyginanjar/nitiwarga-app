@@ -52,6 +52,38 @@ async function kirimBukti() {
     kirim.value = false
   }
 }
+const KATEGORI = ['Lampu/listrik', 'Kebersihan/sampah', 'Keamanan', 'Air', 'Jalan/saluran', 'Lainnya']
+const STATUS = { new: 'Diterima', progress: 'Diproses', done: 'Selesai' }
+const lapor = reactive({ category: KATEGORI[0], text: '', image: '' })
+const galatLapor = ref('')
+const terkirim = ref(false)
+
+async function pilihFotoLaporan(e) {
+  galatLapor.value = lapor.image = ''
+  const file = e.target.files[0]
+  if (!file) return
+  try {
+    lapor.image = await kecilkanFoto(file)
+  } catch {
+    galatLapor.value = 'Foto tidak bisa dibaca.'
+  }
+}
+
+async function kirimLaporan() {
+  kirim.value = true
+  galatLapor.value = ''
+  terkirim.value = false
+  try {
+    await httpsCallable(functions, 'sendReport')({ token, ...lapor })
+    Object.assign(lapor, { text: '', image: '' })
+    terkirim.value = true
+    await muat()
+  } catch (e) {
+    galatLapor.value = bersih(e) || 'Gagal mengirim.'
+  } finally {
+    kirim.value = false
+  }
+}
 const unduh = () => bagikanPdf(barisStruk(s.value), `struk-${s.value.rumah.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`)
 </script>
 
@@ -103,7 +135,25 @@ const unduh = () => bagikanPdf(barisStruk(s.value), `struk-${s.value.rumah.repla
       </template>
     </div>
 
+    <form class="kartu" @submit.prevent="kirimLaporan">
+      <strong>Lapor ke pengurus RT</strong>
+      <label>Jenis<select v-model="lapor.category"><option v-for="k in KATEGORI" :key="k">{{ k }}</option></select></label>
+      <label>Apa yang terjadi?<textarea v-model.trim="lapor.text" rows="3" minlength="10" maxlength="500" required placeholder="Lampu jalan depan rumah A 5 mati sejak kemarin" /></label>
+      <label>Foto (boleh kosong)<input :key="terkirim" type="file" accept="image/*" @change="pilihFotoLaporan" /></label>
+      <img v-if="lapor.image" :src="lapor.image" alt="Pratinjau foto" class="bukti" />
+      <p v-if="galatLapor" class="galat">{{ galatLapor }}</p>
+      <p v-if="terkirim">Laporan terkirim.</p>
+      <button :disabled="kirim">Kirim laporan</button>
+    </form>
+    <div v-for="(l, n) in s.laporan" :key="n" class="kartu">
+      <span class="status" :class="l.status">{{ STATUS[l.status] }}</span>
+      <strong>{{ l.category }}</strong> · {{ tanggal(l.date) }}
+      <div>{{ l.text }}</div>
+      <div v-if="l.reply" class="ket">Balasan pengurus: {{ l.reply }}</div>
+    </div>
+
     <button @click="unduh"><ArrowDownTrayIcon class="ikon" /> Unduh PDF</button>
+    <p class="redup">Keadaan darurat? Hubungi 112 atau petugas setempat, jangan lewat formulir ini.</p>
     <p class="redup">NitiWarga tidak menerima pembayaran. Bayar langsung ke pengurus RT.</p>
   </template>
 </template>

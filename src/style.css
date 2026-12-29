@@ -70,3 +70,5 @@ fieldset { border: 1px solid var(--garis); border-radius: .75rem; margin: .75rem
 .menunggu { border-color: #fde68a; background: #fffbeb; }
 .baris-teks { white-space: pre-line; }
 .terkirim { font-size: .8125rem; font-weight: 700; color: var(--utama); }
+.status { float: right; font-size: .75rem; font-weight: 800; padding: .15rem .5rem; border-radius: .5rem; background: var(--muda); color: var(--utama-tua); }
+.status.new { background: #fef3c7; color: var(--tunggu); }

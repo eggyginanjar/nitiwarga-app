@@ -8,7 +8,7 @@ export const HARI_TAUTAN = 60
 const sah = (v) => typeof v === 'string' && /^[^/]{1,60}$/.test(v)
 const tidakBerlaku = () => { throw new HttpsError('not-found', 'Tautan struk tidak berlaku. Minta yang baru ke pengurus RT.') }
 // warga berganti atau datanya dihapus: tautan lama otomatis mati
-const penghuni = (rumah) => `${rumah.residentName ?? ''}|${rumah.phone ?? ''}`
+export const penghuni = (rumah) => `${rumah.residentName ?? ''}|${rumah.phone ?? ''}`
 
 export async function buatTautanStruk(db, uid, data, sekarang = new Date()) {
   const { orgId, houseId } = data ?? {}
@@ -85,5 +85,9 @@ export async function bacaStruk(db, data, sekarang = new Date()) {
   const [tagihan, pembayaran] = await Promise.all([ambil('invoices'), ambil('payments')])
   const b = (await orgRef.collection('proofs').doc(t.houseId).get()).data()
   const bukti = b ? { status: b.status, amount: b.amount, date: b.date, reason: b.reason ?? '' } : null
-  return { ...susunStruk(org, rumah, tagihan, pembayaran), tanggal: tanggalWIB(sekarang), bukti }
+  // hanya laporan penghuni saat ini
+  const laporan = (await ambil('reports')).filter((l) => l.penghuni === penghuni(rumah))
+    .sort((a, b) => b.createdMs - a.createdMs).slice(0, 5)
+    .map(({ category, text, status, reply, date }) => ({ category, text, status, reply, date }))
+  return { ...susunStruk(org, rumah, tagihan, pembayaran), tanggal: tanggalWIB(sekarang), bukti, laporan }
 }

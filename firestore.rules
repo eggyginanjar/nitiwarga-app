@@ -62,6 +62,7 @@ service cloud.firestore {
       }
 
       match /invoices/{id}  { allow read: if isMember(orgId); }
+      match /reports/{id}   { allow read: if isMember(orgId); }
       match /payments/{id}  { allow read: if isMember(orgId); }
       // bukti transfer warga hanya untuk yang mengurus uang; ditulis server
       match /proofs/{id}    { allow read: if isMember(orgId) && role(orgId) in ['owner', 'bendahara']; }

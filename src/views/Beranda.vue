@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { collection, getDocs, query, where } from 'firebase/firestore'
 import {
   ArrowRightIcon, ArrowsRightLeftIcon, BanknotesIcon, ChartBarIcon, ClockIcon,
-  DocumentChartBarIcon, HomeModernIcon, PlusIcon, ReceiptPercentIcon,
+  DocumentChartBarIcon, HomeModernIcon, MegaphoneIcon, PlusIcon, ReceiptPercentIcon,
 } from '@heroicons/vue/24/outline'
 import { db } from '../firebase'
 import { ringkasanRumah, rupiah, saldoKas } from '../lib/kas'
@@ -33,6 +33,7 @@ async function muatRingkasan(o) {
         isi(query(sub('invoices'), where('status', 'in', ['unpaid', 'partial']))),
       ])
       Object.assign(hasil, { jumlahRumah: rumah.length, ...ringkasanRumah(rumah, terbuka) })
+      hasil.laporanBaru = (await isi(query(sub('reports'), where('status', '==', 'new')))).length
       if (bolehUang(o)) hasil.bukti = (await isi(query(sub('proofs'), where('status', '==', 'pending')))).length
     } else {
       hasil.menunggu = (await isi(query(sub('contributions'), where('status', '==', 'pending')))).length
@@ -112,6 +113,12 @@ function semuaAksi(o) {
     <RouterLink v-if="data?.bukti" :to="`/rt/${org.id}/tagihan`" class="pemberitahuan">
       <ClockIcon class="ikon" />
       <span>{{ data.bukti }} bukti transfer perlu diperiksa</span>
+      <ArrowRightIcon class="ikon" />
+    </RouterLink>
+
+    <RouterLink v-if="data?.laporanBaru" :to="`/rt/${org.id}/warga`" class="pemberitahuan">
+      <MegaphoneIcon class="ikon" />
+      <span>{{ data.laporanBaru }} laporan warga baru</span>
       <ArrowRightIcon class="ikon" />
     </RouterLink>
 
